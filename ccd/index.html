@@ -1,12 +1,28 @@
-<HTML>
-<HEAD>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Olivier Hainaut">
+  <meta name="author" content="ohainaut@eso.org">
+  <meta name="keywords" content="TNO, Transneptunian Objects, KBO, Kuiper Belt, Comets, Centaurs, Main Belt Comets, Distant Comets, Halley, Hale-Bopp">
+  <title>Olivier Hainaut</title>
+  <link rel="stylesheet" href="../main.css">
 <TITLE>Basic CCD image processing</TITLE>
-</HEAD>
-<BODY bgcolor="#FFFFEE"
-      text="000000"
-      link="AA0000"
-      vlink="0000AA">
+</head>
 
+
+<body>
+  <div class="page" style="--toc-bg-image: url('https://cdn.eso.org/images/screen/eso1131a.jpg');">
+    <nav class="toc" aria-label="Table of contents">
+      <h2><a href="../index.html">Olivier Hainaut</a></h2>
+      <ul>
+        <li><a href="www.eso.org">ESO</a></li>
+      </ul>
+    </nav>
+
+
+<main class="content" id="home">
 <center>
 <h1>
 Basic image processing
@@ -14,18 +30,18 @@ Basic image processing
 
 <i>O.Hainaut, 1996 Dec.</i>
 <br><i>(<a href="mailto:ohainaut@eso.org?CCD">ohainaut@eso.org</a>)</i>
-<br>URL: <a href="http://www.sc.eso.org/~ohainaut/ccd">http://www.sc.eso.org/~ohainaut/ccd</a></center>
+<!---<br>URL: <a href="http://www.sc.eso.org/~ohainaut/ccd">http://www.sc.eso.org/~ohainaut/ccd</a>--->
+
+</center>
 
 
 <p>These are the typical steps through which a CCD image has to go. 
  
 
-<a name="raw">
-<p>
 <table border=0>
  <tr><td valign="top">
 <!---=====================================================--->
-        <h3>1. Raw images</h3>
+        <h3 id="raw">1. Raw images</h3>
 <!---=====================================================--->
 
         <p>A CCD is an electronic detector constituted by many square
@@ -84,11 +100,10 @@ telescope artifacts that I will discuss now:
 received the following corrections.
 
 
-<a name="bias"><p>
 <table border=0>
  <tr><td valign="top">
 <!---=====================================================--->
-         <h4>2.1. Bias Subtraction</h4>
+         <h4 it="bias">2.1. Bias Subtraction</h4>
 <!---=====================================================--->
         
 	 <p>The bias is caused by a constant voltage applied to the
@@ -106,9 +121,8 @@ received the following corrections.
 </table>
 
 
-<a name="dark">
 <!---=====================================================--->
-<h4>2.2 Dark current</h4> 
+<h4 id="dark">2.2 Dark current</h4> 
 <!---=====================================================--->
 
          <p>Even when left in the most complete darkness, CCDs will
@@ -123,11 +137,10 @@ received the following corrections.
          current accumulated remains negligible.
 
 
-<a name="flat"><p>
 <table border=0>
  <tr><td valign="top">
 <!---=====================================================--->
-        <h4>2.3 Flat Field</h4> 
+        <h4 id="flat">2.3 Flat Field</h4> 
 <!---=====================================================--->
 
         <p>All the pixels making the CCD surface are almost similar;
@@ -168,9 +181,8 @@ received the following corrections.
 </table>
 <p>
 
-<a name="further">
 <!---=====================================================--->
-<h4>2.4 Further steps</h4>
+<h4 id="further">2.4 Further steps</h4>
 <!---=====================================================--->
 
 After these basic steps that everybody (should) perform, there is a

@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Astronomical Flux Converter — Irradiance and Radiance</title>
+<style>
+  :root {
+    --ink: #172b43; --muted: #5a6b7b; --line: #dbe3ea;
+    --paper: #ffffff; --page: #f3f6f9; --accent: #087d84;
+    --accent-light: #e9f7f6; --header: #102b45;
+    --warning: #74500a; --warning-bg: #fff8e9;
+    --field-bg: #fff; --shadow: 0 8px 28px rgba(28, 52, 74, .065);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  a { color: #086c82; }
+  header { background: linear-gradient(117deg, #112943, #18516a); color: white; }
+  .container { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+  .hero { padding-top: 29px; padding-bottom: 32px; }
+  .eyebrow { font-size: .74rem; text-transform: uppercase; letter-spacing: .14em;
+    color: #abdfdc; font-weight: 750; }
+  h1 { font-size: clamp(1.68rem, 3vw, 2.35rem); line-height: 1.16; margin: 9px 0; letter-spacing: -.025em; }
+  .hero p { color: #d2e3ea; margin: 0; max-width: 680px; }
+  main { padding-top: 22px !important; padding-bottom: 50px !important; }
+  h2 { margin: 0 0 3px; font-size: 1.2rem; letter-spacing: -.01em; }
+  .subtle { margin: 0; color: var(--muted); font-size: .9rem; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 15px;
+    box-shadow: var(--shadow); }
+  .setup { padding: 23px 25px 20px; margin-bottom: 20px; }
+  .setup-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin-top: 17px; }
+  .setup-cell label { display: block; margin: 0 0 6px; color: #3d5267; font-size: .83rem; font-weight: 700; }
+  input, select, button { font: inherit; }
+  input, select { width: 100%; min-width: 0; color: var(--ink); background: var(--field-bg);
+    border: 1px solid #bdcbd7; border-radius: 8px; padding: 11px 10px;
+    outline-offset: 2px; transition: border-color .15s, box-shadow .15s; }
+  input { font-variant-numeric: tabular-nums; }
+  input:focus, select:focus { outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(8,125,132,.15); }
+  input[aria-invalid="true"] { border-color: #bf5548; background: #fff7f5; }
+  button { border: 1px solid #aec8cf; color: #14516a; background: white;
+    padding: 8px 12px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+  button:hover { background: #edf8f8; }
+  button:focus-visible { outline: 3px solid #33a0a0; outline-offset: 3px; }
+  .setup-metadata { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    flex-wrap: wrap; background: #f1f8f9; border-radius: 9px; padding: 10px 13px;
+    margin-top: 15px; color: #365567; font-size: .83rem; }
+  .setup-metadata strong { color: #12495a; }
+  .setup-help { margin: 10px 0 0; color: var(--muted); font-size: .81rem; }
+  .setup-help.warning { color: var(--warning); }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .panel { min-width: 0; padding: 22px 24px 21px; }
+  .panel-header { display: flex; align-items: flex-start; gap: 9px;
+    justify-content: space-between; margin-bottom: 12px; }
+  .number { display: inline-flex; align-items: center; justify-content: center;
+    background: #e8f5f5; color: #117077; font-size: .79rem; font-weight: 800;
+    min-width: 27px; height: 27px; border-radius: 8px; margin-right: 7px; vertical-align: 2px; }
+  .panel-header button { font-size: .78rem; padding: 5px 9px; flex-shrink: 0; }
+  .group-heading { font-weight: 800; font-size: .72rem; text-transform: uppercase;
+    letter-spacing: .085em; color: #607487; margin: 21px 0 8px; padding-bottom: 6px; border-bottom: 1px solid #e4ebef; }
+  .group-heading:first-of-type { margin-top: 13px; }
+  .field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(155px, 1.06fr);
+    align-items: center; column-gap: 11px; margin: 9px 0; }
+  .field label { min-width: 0; font-weight: 650; font-size: .85rem; line-height: 1.25; }
+  .field .field-unit { display: block; font-weight: 400; color: #698093;
+    font-size: .73rem; margin-top: 3px; overflow-wrap: anywhere; }
+  .field input { padding: 10px 10px; background: #fbfdff; font-family: ui-monospace, SFMono-Regular,
+    Consolas, "Liberation Mono", monospace; font-size: .85rem; }
+  .field input.driving { border-color: var(--accent); background: var(--accent-light); }
+  .panel-status { min-height: 24px; margin: 12px 0 0; color: #537081; font-size: .79rem; }
+  .panel-status.issue { color: #a04233; }
+  .note { background: var(--warning-bg); color: var(--warning);
+    padding: 14px 17px; margin-top: 20px; border: 1px solid #efdcb4;
+    border-radius: 10px; font-size: .89rem; }
+  .note strong { color: #684000; }
+  .reference { margin-top: 20px; padding: 18px 24px 21px; }
+  details summary { cursor: pointer; font-weight: 750; color: #234962; }
+  details[open] summary { margin-bottom: 13px; }
+  .formula { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .85rem;
+    color: #244d63; background: #f2f7fa; padding: 9px 12px; border-radius: 6px;
+    overflow-x: auto; margin: 8px 0; }
+  .ref-list { padding-left: 20px; font-size: .83rem; color: #4d6272; }
+  .ref-list li { margin: 7px 0; }
+  .table-scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; text-align: right; white-space: nowrap;
+    font-size: .8rem; margin-top: 15px; }
+  th, td { padding: 7px 12px; border-bottom: 1px solid #e4eaf0; }
+  th { background: #f2f7fa; font-weight: 800; }
+  th:first-child, td:first-child { text-align: left; }
+  .footer { text-align: center; color: #718495; font-size: .78rem; margin: 25px 0 0; }
+  @media(max-width: 980px) { .pair { grid-template-columns: 1fr; } }
+  @media(max-width: 730px) { .setup-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  @media(max-width: 470px) {
+    .container { padding-left: 14px; padding-right: 14px; }
+    .hero { padding-top: 20px; padding-bottom: 24px; }
+    .setup, .panel, .reference { padding-left: 15px; padding-right: 15px; }
+    .field { grid-template-columns: minmax(0,1fr); row-gap: 5px; margin: 12px 0; }
+    .field .field-unit { display: inline; margin-left: 5px; }
+    .setup-grid { gap: 9px; }
+  }
+  @media(prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="container hero">
+    <div class="eyebrow">Astronomical photometry</div>
+    <h1>Flux &amp; Surface Brightness Converter</h1>
+    <p>Magnitude ↔ spectral flux density ↔ integrated irradiance and radiance. All calculations run locally.</p>
+  </div>
+</header>
+<main class="container">
+  <section class="card setup" aria-labelledby="setup-title">
+    <h2 id="setup-title">Photometric calibration</h2>
+    <p class="subtle">Common filter and magnitude system for both independent calculators below.</p>
+    <div class="setup-grid">
+      <div class="setup-cell"><label for="system">Magnitude system</label>
+        <select id="system"><option value="vega">Vega (ESO)</option><option value="ab">AB (3631 Jy)</option></select>
+      </div>
+      <div class="setup-cell"><label for="band">Reference filter</label>
+        <select id="band" aria-label="Reference filter"></select>
+      </div>
+      <div class="setup-cell"><label for="wavelength">Central wavelength, λ (µm)</label>
+        <input id="wavelength" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Central wavelength in microns">
+      </div>
+      <div class="setup-cell"><label for="bandwidth">Effective width, Δλ (µm)</label>
+        <input id="bandwidth" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Effective filter width in microns">
+      </div>
+    </div>
+    <div class="setup-metadata"><span id="calibration">Zero point: —</span>
+      <button id="reset-filter" type="button" title="Restore wavelength and effective width for the selected filter">Restore band values</button>
+    </div>
+    <p id="filter-note" class="setup-help" aria-live="polite">Editing wavelength automatically chooses the nearest reference filter without rounding your entered wavelength.</p>
+  </section>
+
+  <div class="pair">
+    <section class="card panel" data-panel="irr" aria-labelledby="irr-title">
+      <div class="panel-header">
+        <div><h2 id="irr-title"><span class="number">1</span>Irradiance</h2>
+          <p class="subtle">Point source · flux arriving per unit collecting area</p></div>
+        <button type="button" class="clear-panel" data-clear="irr">Clear</button>
+      </div>
+      <div id="irr-fields"></div>
+      <p class="panel-status" id="irr-status" role="status" aria-live="polite"></p>
+    </section>
+    <section class="card panel" data-panel="rad" aria-labelledby="rad-title">
+      <div class="panel-header">
+        <div><h2 id="rad-title"><span class="number">2</span>Radiance</h2>
+          <p class="subtle">Extended source · per square arcsecond of sky</p></div>
+        <button type="button" class="clear-panel" data-clear="rad">Clear</button>
+      </div>
+      <div id="rad-fields"></div>
+      <p class="panel-status" id="rad-status" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <aside class="note"><strong>Integrated flux is an estimate.</strong> We use
+    <em>F<sub>band</sub> ≈ F<sub>λ</sub>(λ<sub>c</sub>) × Δλ</em>, assuming spectral flux density is approximately
+    constant across the adopted effective filter width. Exact physical band-integrated flux requires
+    the source spectrum and filter transmission curve. AB magnitudes represent band-averaged
+    <em>F<sub>ν</sub></em>; the monochromatic conversion here uses the selected central wavelength. No
+    extinction, atmospheric response or colour-term correction is applied.
+  </aside>
+
+  <section class="card reference" aria-labelledby="refs-title">
+    <h2 id="refs-title" style="margin-bottom:10px">Methods &amp; reference data</h2>
+    <details>
+      <summary>Show conversion equations, calibration table, and sources</summary>
+      <div class="formula">Fλ = Fλ,0 × 10^(−0.4 m)</div>
+      <div class="formula">Fν [Jy] = Fλ [W m⁻² µm⁻¹] × λ[µm]² × 10²⁰ / c[m s⁻¹]</div>
+      <div class="formula">Fband ≈ Fλ × Δλ; 1 W m⁻² = 10³ erg s⁻¹ cm⁻²</div>
+      <div class="formula">1 sr = (180 × 3600 / π)² = 4.25451703 × 10¹⁰ arcsec²</div>
+      <div class="formula">Fλ,0 (AB) = 3631 Jy × 10⁻²⁶ × c × 10⁶ / λ[µm]²</div>
+      <p class="subtle">Vega F<sub>λ,0</sub> is tabulated per band; the AB zero point is 3631 Jy at every frequency.
+      The listed widths are effective-filter-width approximations, not transmission curves.</p>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Filter</th><th>λ<sub>c</sub> (µm)</th><th>Δλ (µm)</th><th>Vega F<sub>λ,0</sub> (W m⁻² µm⁻¹)</th></tr></thead>
+        <tbody id="reference-bands"></tbody>
+      </table></div>
+      <ol class="ref-list">
+        <li>ESO <a href="https://etimecal.eso.org/observing/etc/doc/skycalc/helpskycalc.html" target="_blank" rel="noopener noreferrer">SkyCalc documentation</a>: Vega spectral-flux zero points, given in erg s⁻¹ cm⁻² Å⁻¹ (multiplied by 10 here for W m⁻² µm⁻¹).</li>
+        <li>ESO <a href="https://www.eso.org/observing/etc/doc/elt/etc_img_model.pdf" target="_blank" rel="noopener noreferrer">E-ELT Imaging ETC, Table 1</a>: nominal central wavelengths and effective widths for U, B, V, R, I, J, H, K, L, M.</li>
+        <li><a href="https://academic.oup.com/mnras/article/379/4/1599/999542" target="_blank" rel="noopener noreferrer">UKIDSS WFCAM filter definitions</a>: Y-band central wavelength 1.0305 µm and width 0.102 µm.</li>
+        <li><a href="https://www.stsci.edu/hst/instrumentation/wfc3/data-analysis/photometric-calibration.html" target="_blank" rel="noopener noreferrer">STScI photometric calibration</a>: AB and Vega magnitude conventions.</li>
+      </ol>
+      <p class="subtle">Reference values are from different passband conventions, so results are approximate, especially for non-flat spectra and mid-infrared bands. The calculator preserves the last edited field when changing the filter or magnitude system.</p>
+    </details>
+  </section>
+  <p class="footer">Olivier Hainaut · Webtool generated from vintage Fortran code</p>
+</main>
+<script>
+"use strict";
+
+/*
+ * Astronomical flux converter
+ * Vega Fλ zero points: ESO SkyCalc (erg s⁻¹ cm⁻² Å⁻¹ × 10 = W m⁻² µm⁻¹).
+ * Effective widths and wavelengths: ESO E-ELT Imaging ETC, Table 1;
+ * Y: UKIDSS WFCAM. See clickable references in HTML.
+ * Integrated fluxes approximate a flat Fλ across the effective bandwidth.
+ */
+const C = 299792458; // m/s (exact)
+const ARCSEC2_PER_SR = Math.pow(180 * 3600 / Math.PI, 2);
+const AB_ZERO_JY = 3631;
+const BANDS = [
+  {name:"U", lambda:0.3600, width:0.068, vegaFlambda:4.18023e-8},
+  {name:"B", lambda:0.4400, width:0.098, vegaFlambda:6.60085e-8},
+  {name:"V", lambda:0.5500, width:0.089, vegaFlambda:3.60994e-8},
+  {name:"R", lambda:0.6400, width:0.220, vegaFlambda:2.28665e-8},
+  {name:"I", lambda:0.7900, width:0.240, vegaFlambda:1.22603e-8},
+  {name:"Y", lambda:1.0305, width:0.102, vegaFlambda:5.973e-9},
+  {name:"J", lambda:1.2500, width:0.250, vegaFlambda:3.12e-9},
+  {name:"H", lambda:1.6500, width:0.330, vegaFlambda:1.14e-9},
+  {name:"K", lambda:2.1600, width:0.390, vegaFlambda:3.94e-10},
+  {name:"L", lambda:3.4500, width:0.472, vegaFlambda:4.83e-11},
+  {name:"M", lambda:4.8000, width:0.450, vegaFlambda:2.04e-11}
+];
+const PANEL_FIELDS = {
+  irr: [
+    {section:"Magnitude"},
+    {key:"mag", label:"Magnitude", unit:"mag"},
+    {section:"Band-integrated irradiance"},
+    {key:"bandW", label:"Energy flux", unit:"W m⁻²"},
+    {key:"bandCgs", label:"Energy flux", unit:"erg s⁻¹ cm⁻²"},
+    {section:"Spectral flux density"},
+    {key:"flambda", label:"Per wavelength", unit:"W m⁻² µm⁻¹"},
+    {key:"flambdaCgs", label:"Per wavelength", unit:"erg s⁻¹ cm⁻² Å⁻¹"},
+    {key:"jy", label:"Per frequency", unit:"Jy"}
+  ],
+  rad: [
+    {section:"Surface brightness"},
+    {key:"mag", label:"Surface brightness", unit:"mag arcsec⁻²"},
+    {section:"Band-integrated radiance"},
+    {key:"bandSr", label:"Per steradian", unit:"W m⁻² sr⁻¹"},
+    {key:"bandCgsArc", label:"Per square arcsecond", unit:"erg s⁻¹ cm⁻² arcsec⁻²"},
+    {key:"bandWArc", label:"Per square arcsecond", unit:"W m⁻² arcsec⁻²"},
+    {section:"Spectral radiance"},
+    {key:"flambdaSr", label:"Per steradian", unit:"W m⁻² µm⁻¹ sr⁻¹"},
+    {key:"flambdaCgsArc", label:"Per square arcsecond", unit:"erg s⁻¹ cm⁻² Å⁻¹ arcsec⁻²"},
+    {key:"jyArc", label:"Per square arcsecond", unit:"Jy arcsec⁻²"}
+  ]
+};
+const state = { irr: {driver:"mag"}, rad: {driver:"mag"} };
+const $ = id => document.getElementById(id);
+const bandByName = name => BANDS.find(b => b.name === name);
+const numeric = str => {
+  if (typeof str !== "string" || !str.trim()) return null;
+  const x = Number(str.trim());
+  return Number.isFinite(x) ? x : null;
+};
+const fmt = value => {
+  if (!Number.isFinite(value)) return "";
+  if (value === 0) return "0";
+  const a = Math.abs(value);
+  if (a < 0.001 || a >= 1e6) return value.toExponential(6);
+  return String(Number(value.toPrecision(7)));
+};
+const fmtMag = value => Number.isFinite(value) ? value.toFixed(4) : "";
+const nearestBand = lambda => BANDS.reduce((best, b) =>
+  Math.abs(Math.log(lambda / b.lambda)) < Math.abs(Math.log(lambda / best.lambda)) ? b : best
+);
+
+function createInputs() {
+  for (const panel of ["irr", "rad"]) {
+    const el = $(panel + "-fields");
+    for (const field of PANEL_FIELDS[panel]) {
+      if (field.section) {
+        const title = document.createElement("div");
+        title.className = "group-heading";
+        title.textContent = field.section;
+        el.appendChild(title);
+        continue;
+      }
+      const row = document.createElement("div");
+      row.className = "field";
+      const label = document.createElement("label");
+      label.htmlFor = panel + "-" + field.key;
+      label.append(document.createTextNode(field.label));
+      const unit = document.createElement("span");
+      unit.className = "field-unit";
+      unit.textContent = field.unit;
+      label.appendChild(unit);
+      const input = document.createElement("input");
+      input.type = "text";
+      input.inputMode = "decimal";
+      input.autocomplete = "off";
+      input.spellcheck = false;
+      input.id = label.htmlFor;
+      input.dataset.panel = panel;
+      input.dataset.field = field.key;
+      input.setAttribute("aria-label", field.label + " in " + field.unit);
+      input.addEventListener("input", () => {
+        state[panel].driver = field.key;
+        updatePanel(panel);
+      });
+      row.append(label, input);
+      el.appendChild(row);
+    }
+  }
+}
+
+function setupValues() {
+  const lambda = numeric($("wavelength").value);
+  const width = numeric($("bandwidth").value);
+  if (lambda === null || lambda <= 0 || width === null || width <= 0) return null;
+  const band = bandByName($("band").value);
+  const zeroFlambda = $("system").value === "vega"
+    ? band.vegaFlambda
+    : (AB_ZERO_JY * C) / (lambda * lambda * 1e20);
+  return {lambda, width, zeroFlambda, band};
+}
+function jyFromFlambda(flambda, lambda) {
+  return flambda * lambda * lambda * 1e20 / C;
+}
+function flambdaFromJy(jy, lambda) {
+  return jy * C / (lambda * lambda * 1e20);
+}
+
+/* Internal standard: Fλ in W m⁻² µm⁻¹, or per arcsec² for radiance. */
+function inputToFlambda(panel, field, x, p) {
+  if (field === "mag") return p.zeroFlambda * Math.pow(10, -0.4 * x);
+  if (panel === "irr") {
+    switch (field) {
+      case "bandW": return x / p.width;
+      case "bandCgs": return x / (1000 * p.width);
+      case "flambda": return x;
+      case "flambdaCgs": return x * 10;
+      case "jy": return flambdaFromJy(x, p.lambda);
+    }
+  } else {
+    switch (field) {
+      case "bandSr": return x / (ARCSEC2_PER_SR * p.width);
+      case "bandCgsArc": return x / (1000 * p.width);
+      case "bandWArc": return x / p.width;
+      case "flambdaSr": return x / ARCSEC2_PER_SR;
+      case "flambdaCgsArc": return x * 10;
+      case "jyArc": return flambdaFromJy(x, p.lambda);
+    }
+  }
+  return NaN;
+}
+function flambdaToFields(panel, flambda, p) {
+  const mag = flambda > 0 ? -2.5 * Math.log10(flambda / p.zeroFlambda) : NaN;
+  const band = flambda * p.width;
+  const cgsFlambda = flambda / 10;
+  const jy = jyFromFlambda(flambda, p.lambda);
+  if (panel === "irr") {
+    return {mag, bandW:band, bandCgs:band * 1000,
+      flambda, flambdaCgs:cgsFlambda, jy};
+  }
+  return {mag, bandSr:band * ARCSEC2_PER_SR, bandCgsArc:band * 1000,
+    bandWArc:band, flambdaSr:flambda * ARCSEC2_PER_SR,
+    flambdaCgsArc:cgsFlambda, jyArc:jy};
+}
+function inputsForPanel(panel) {
+  return [...document.querySelectorAll('input[data-panel="' + panel + '"]')];
+}
+function setStatus(panel, message, issue=false) {
+  const el = $(panel + "-status");
+  el.textContent = message;
+  el.classList.toggle("issue", issue);
+}
+function clearDerived(panel, source) {
+  for (const input of inputsForPanel(panel)) {
+    if (input.dataset.field !== source) input.value = "";
+  }
+}
+function updatePanel(panel) {
+  const driver = state[panel].driver;
+  const source = $(panel + "-" + driver);
+  const p = setupValues();
+  const num = numeric(source.value);
+  for (const input of inputsForPanel(panel)) {
+    input.classList.toggle("driving", input === source);
+    input.removeAttribute("aria-invalid");
+  }
+  if (!p) {
+    clearDerived(panel, driver);
+    setStatus(panel, "Enter a positive wavelength and filter width above.", true);
+    return;
+  }
+  if (num === null) {
+    clearDerived(panel, driver);
+    if (source.value.trim()) {
+      source.setAttribute("aria-invalid", "true");
+      setStatus(panel, "Enter a valid number (scientific notation such as 3.2e-17 is accepted).", true);
+    } else {
+      setStatus(panel, "Enter any value to calculate the remaining fields.");
+    }
+    return;
+  }
+  if (driver !== "mag" && num < 0) {
+    source.setAttribute("aria-invalid", "true");
+    clearDerived(panel, driver);
+    setStatus(panel, "Flux must be zero or positive.", true);
+    return;
+  }
+  const flambda = inputToFlambda(panel, driver, num, p);
+  if (!Number.isFinite(flambda) || flambda < 0) {
+    clearDerived(panel, driver);
+    setStatus(panel, "Value out of numerical range.", true);
+    return;
+  }
+  const fields = flambdaToFields(panel, flambda, p);
+  for (const input of inputsForPanel(panel)) {
+    const key = input.dataset.field;
+    if (key === driver) continue; // Never change an actively edited value.
+    input.value = key === "mag" ? fmtMag(fields[key]) : fmt(fields[key]);
+  }
+  if (flambda === 0) setStatus(panel, "Zero flux has no finite magnitude.");
+  else setStatus(panel, "Updated from " + source.getAttribute("aria-label") + ".");
+}
+function updateAllPanels() { updatePanel("irr"); updatePanel("rad"); }
+function updateSetupDisplay() {
+  const p = setupValues();
+  const info = $("calibration");
+  const note = $("filter-note");
+  if (!p) {
+    info.textContent = "Zero point: unavailable (λ and Δλ must be positive).";
+    note.textContent = "Please enter positive numerical values for wavelength and effective width.";
+    note.classList.add("warning");
+    return;
+  }
+  const f0jy = jyFromFlambda(p.zeroFlambda, p.lambda);
+  info.innerHTML = '<strong>' + $("system").selectedOptions[0].textContent +
+    ' · ' + p.band.name + ':</strong> Fλ,0 = ' + fmt(p.zeroFlambda) +
+    ' W m⁻² µm⁻¹; Fν,0 = ' + fmt(f0jy) + ' Jy';
+  const delta = Math.abs(p.lambda / p.band.lambda - 1);
+  if (delta > .01) {
+    note.textContent = "Nearest reference filter: " + p.band.name +
+      " (nominal λ = " + p.band.lambda + " µm). Your entered wavelength is retained; " +
+      "the Vega zero point still corresponds to the reference filter, not a newly calibrated band.";
+    note.classList.add("warning");
+  } else {
+    note.textContent = "Editing wavelength selects the nearest standard filter without changing the wavelength you typed. " +
+      "Both panels retain their last edited value when calibration changes.";
+    note.classList.remove("warning");
+  }
+}
+function refresh() {
+  const lambdaValid = numeric($("wavelength").value);
+  const widthValid = numeric($("bandwidth").value);
+  $("wavelength").setAttribute("aria-invalid", String(lambdaValid === null || lambdaValid <= 0));
+  $("bandwidth").setAttribute("aria-invalid", String(widthValid === null || widthValid <= 0));
+  updateSetupDisplay();
+  updateAllPanels();
+}
+function setBand(b, restoreLambda=true) {
+  $("band").value = b.name;
+  if (restoreLambda) $("wavelength").value = String(b.lambda);
+  $("bandwidth").value = String(b.width);
+  refresh();
+}
+
+function init() {
+  createInputs();
+  const dropdown = $("band");
+  const tbody = $("reference-bands");
+  for (const b of BANDS) {
+    const opt = document.createElement("option");
+    opt.value = b.name;
+    opt.textContent = b.name;
+    dropdown.appendChild(opt);
+    const row = document.createElement("tr");
+    for (const item of [b.name, String(b.lambda), String(b.width), fmt(b.vegaFlambda)]) {
+      const cell = document.createElement("td"); cell.textContent = item; row.appendChild(cell);
+    }
+    tbody.appendChild(row);
+  }
+  $("system").addEventListener("change", refresh);
+  dropdown.addEventListener("change", () => setBand(bandByName(dropdown.value)));
+  $("wavelength").addEventListener("input", () => {
+    const lam = numeric($("wavelength").value);
+    if (lam !== null && lam > 0) {
+      const nearest = nearestBand(lam);
+      if (nearest.name !== dropdown.value) {
+        dropdown.value = nearest.name;
+        $("bandwidth").value = String(nearest.width);
+      }
+    }
+    refresh();
+  });
+  $("bandwidth").addEventListener("input", refresh);
+  $("reset-filter").addEventListener("click", () => setBand(bandByName(dropdown.value)));
+  document.querySelectorAll(".clear-panel").forEach(button => {
+    button.addEventListener("click", () => {
+      const panel = button.dataset.clear;
+      for (const input of inputsForPanel(panel)) input.value = "";
+      state[panel].driver = "mag";
+      updatePanel(panel);
+      $(panel + "-mag").focus();
+    });
+  });
+  setBand(bandByName("V"));
+  $("irr-mag").value = "20";
+  $("rad-mag").value = "21.5";
+  updateAllPanels();
+}
+init();
+</script>
+</body>
+</html>

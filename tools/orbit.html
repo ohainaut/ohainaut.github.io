@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit – minor planet orbit viewer</title>
+<style>
+  :root{--ink:#1d2330;--mute:#667085;--line:#d9dde5;--acc:#1f4fd8}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{display:flex;font:14px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:#fff}
+  aside{width:280px;flex:none;padding:16px;border-right:1px solid var(--line);overflow:auto}
+  h1{font-size:20px;margin:0 0 2px}
+  .sub{color:var(--mute);margin:0 0 14px;font-size:13px}
+  label{display:block;font-size:13px;color:var(--mute);margin-bottom:10px}
+  input{display:block;width:100%;margin-top:3px;padding:7px 8px;font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:5px}
+  button{font:inherit;padding:7px 12px;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:5px;cursor:pointer}
+  button.alt{background:#fff;color:var(--ink);border-color:var(--line)}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+  .row{display:flex;gap:8px}.row label{flex:1}
+  #msg{margin:10px 0;font-size:13px;min-height:1em}
+  #msg.err{color:#b42318}#msg pre{white-space:pre-wrap;font-size:11px;background:#f6f7f9;padding:6px;border-radius:4px;max-height:160px;overflow:auto}
+  table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0 14px}
+  td{padding:2px 0}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  #paste{margin:0 0 12px}#paste a{display:block;margin-bottom:6px;color:var(--acc);font-size:13px}
+  textarea{display:block;width:100%;margin-bottom:6px;padding:6px 8px;font:12px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:5px}
+  details{margin:0 0 12px;font-size:13px;color:var(--mute)}summary{cursor:pointer;margin-bottom:6px}
+  .obj{margin:0;padding:6px 0;border-top:1px solid var(--line)}
+  .obj summary{display:flex;align-items:center;gap:8px;margin:0;color:var(--ink)}
+  .obj summary i{width:10px;height:10px;border-radius:50%;flex:none}
+  .obj summary span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .del{padding:0 8px;background:#fff;color:var(--mute);border-color:var(--line);font-size:16px;line-height:22px}
+  .cnt{font-size:12px;color:var(--mute);margin:4px 0 12px}
+  .hint{color:var(--mute);font-size:12px;margin-top:14px}
+  #plot{flex:1;min-width:0;cursor:grab;touch-action:none;user-select:none;overflow:hidden}
+  #plot.drag{cursor:grabbing}
+  #plot svg{display:block}
+  @media (max-width:760px){body{flex-direction:column}aside{width:auto;max-height:46vh;border-right:0;border-bottom:1px solid var(--line)}#plot{min-height:54vh}}
+</style>
+</head>
+<body>
+<aside>
+  <h1>Orbit</h1>
+  <p class="sub">Orbits of up to 10 minor planets or comets among the planets, from JPL Horizons elements.</p>
+  <form id="f">
+    <label>Designation
+      <input id="des" value="433" placeholder="433, Eros, 2010 AB, C/2020 F3" autocomplete="off">
+    </label>
+    <button type="submit">Add object</button>
+  </form>
+  <div id="msg"></div>
+  <div id="paste" hidden>
+    <a id="plink" target="_blank" rel="noopener"></a>
+    <textarea id="ptxt" rows="4" placeholder="Paste the Horizons reply here"></textarea>
+    <button type="button" class="alt" id="puse">Use pasted reply</button>
+  </div>
+  <details id="conn"><summary>Connection</summary>
+    <label>Horizons endpoint (empty = paste mode)<input id="ep" placeholder="/horizons.api"></label>
+  </details>
+  <div id="info"></div>
+  <div class="row">
+    <label>θ (rotation °)<input id="theta" type="number" step="1"></label>
+    <label>ψ (tilt °)<input id="psi" type="number" step="1" min="-90" max="90"></label>
+  </div>
+  <div class="row">
+    <label>Step (days)<input id="step" type="number" step="1" min="0.1" value="30"></label>
+    <label>Radius (AU, 0 = auto)<input id="rad" type="number" step="1" min="0" value="0"></label>
+  </div>
+  <div class="row">
+    <button type="button" class="alt" id="reset">Reset view</button>
+    <button type="button" id="exp">Export SVG</button>
+  </div>
+  <p class="hint">Each object has a × to remove it. Drag to rotate and tilt. Shift-drag or right-drag to pan. Wheel to zoom. Double-click resets zoom and pan.</p>
+  <p>Olivier Hainaut - Webtool generated from vintage orbit.f Fortran</p>
+</aside>
+<div id="plot"></div>
+
+<script>
+"use strict";
+const D2R = Math.PI / 180, YEAR = 365.24219878, MAXPTS = 4000;
+// Planet orbit radii (AU) and names, as in the Fortran BACKGR routine
+const PLANETS = [["Mercury",.3870971],["Venus",.7233299],["Earth",1],["Mars",1.5237067],
+                 ["Jupiter",5.203291],["Saturn",9.516318],["Uranus",19.16586],["Neptune",30.03249]];
+const $ = id => document.getElementById(id);
+const plot = $("plot");
+const view = {theta:150, psi:20, zoom:1, px:0, py:0};   // initial angles from the Fortran
+const MAXOBJ = 10, PALETTE = ["#d92d20","#1f4fd8","#15803d","#ea580c","#7e22ce","#0e7490","#db2777","#65a30d","#92400e","#475569"];
+const objs = [];                                         // plotted objects: {id, name, el, orb, now, color}
+let nextId = 1;
+
+/* ---------- Orbit mathematics (same model as MPPLOT) ---------- */
+function kepler(M, e){
+  M = Math.atan2(Math.sin(M), Math.cos(M));
+  // Fortran's series starting value, then iterate on E - e sin E = M
+  let E = M + (e - e**3/8)*Math.sin(M) + e*e*Math.sin(2*M)/2 + 3*e**3*Math.sin(3*M)/8;
+  for (let n = 0; n < 20; n++){
+    const d = E - e*Math.sin(E) - M;
+    if (Math.abs(d) < 1e-10) break;
+    E -= d / (1 - e*Math.cos(E));
+  }
+  return E;
+}
+function position(day, el){
+  const E = kepler(el.n*(day - el.epoch), el.e);
+  const r = el.a*(1 - el.e*Math.cos(E));
+  const v = 2*Math.atan2(Math.sqrt(1+el.e)*Math.sin(E/2), Math.sqrt(1-el.e)*Math.cos(E/2));
+  const w = el.w + v, cO = Math.cos(el.Om), sO = Math.sin(el.Om), ci = Math.cos(el.i);
+  return {
+    x: r*(cO*Math.cos(w) - sO*Math.sin(w)*ci),
+    y: r*(sO*Math.cos(w) + cO*Math.sin(w)*ci),
+    z: r*Math.sin(w)*Math.sin(el.i)
+  };
+}
+function buildOrbit(el, dDay){
+  const per = 2*Math.PI/el.n;                    // period in days
+  let steps = Math.floor(per/dDay);
+  if (steps > MAXPTS){ steps = MAXPTS; dDay = per/steps; }
+  const t0 = el.epoch - el.M/el.n;               // perihelion time
+  const pts = [];
+  for (let i = 0; i <= steps; i++) pts.push(position(t0 + dDay*i, el));
+  return {pts, dDay, per};
+}
+
+/* ---------- JPL Horizons ----------
+   JPL's API sends no CORS headers, so a page cannot call it directly. Two routes:
+   1. a same-origin proxy (serve.py forwards /horizons.api to JPL), or
+   2. opening the Horizons link yourself and pasting the reply into the page. */
+const JPL = "https://ssd.jpl.nasa.gov/api/horizons.api";
+function horizonsQuery(query){
+  let cmd = query.trim();
+  if (!/;$|^DES=/i.test(cmd)) cmd += ";";        // ";" restricts the search to small bodies
+  const jd = Date.now()/864e5 + 2440587.5;
+  return new URLSearchParams({
+    format:"json", COMMAND:`'${cmd}'`, OBJ_DATA:"'NO'", MAKE_EPHEM:"'YES'", EPHEM_TYPE:"'ELEMENTS'",
+    CENTER:"'500@10'", REF_PLANE:"'ECLIPTIC'", OUT_UNITS:"'AU-D'", TLIST:`'${jd.toFixed(4)}'`
+  });
+}
+async function fetchHorizons(query){
+  const unavailable = () => Object.assign(new Error("No Horizons endpoint reachable."), {fallback:true});
+  const ep = $("ep").value.trim();
+  if (!ep) throw unavailable();
+  let res;
+  try { res = await fetch(ep + "?" + horizonsQuery(query)); } catch (_) { throw unavailable(); }
+  const data = await res.json().catch(() => null);
+  if (!data || (!res.ok && !data.message)) throw unavailable();
+  if (!res.ok) throw new Error(data.message);
+  return data.result || "";
+}
+function parseHorizons(raw, query){
+  let text = raw.trim();
+  if (text[0] === "{") { try { text = JSON.parse(text).result || text; } catch (_) {} }
+  const a = text.indexOf("$$SOE"), b = text.indexOf("$$EOE");
+  if (a < 0 || b < 0){
+    const err = new Error("No unique small body found for “" + query + "”.");
+    err.detail = text.split("\n").filter(l => l.trim()).slice(0, 14).join("\n");
+    throw err;
+  }
+  const block = text.slice(a, b), v = {};
+  for (const m of block.matchAll(/\b(EC|QR|IN|OM|W|Tp|N|MA|TA|A|AD|PR)\s*=\s*([-+]?\d*\.?\d+(?:[Ee][-+]?\d+)?)/g)) v[m[1]] = parseFloat(m[2]);
+  const epoch = parseFloat(block.match(/\$\$SOE\s*([\d.]+)/)[1]);
+  for (const k of ["EC","IN","OM","W","MA","N","A"])
+    if (!(k in v)) throw new Error("Element " + k + " missing in Horizons reply.");
+  if (v.EC >= 1 || v.A <= 0) throw new Error("Orbit is parabolic or hyperbolic (e ≥ 1); like the original program, only elliptical orbits are supported.");
+  const nm = text.match(/Target body name:\s*([^{\n]+?)\s*(?:\{|\n)/);
+  return {
+    name: nm ? nm[1].trim() : query,
+    el: {a:v.A, e:v.EC, i:v.IN*D2R, Om:v.OM*D2R, w:v.W*D2R, M:v.MA*D2R, n:v.N*D2R, epoch}
+  };
+}
+
+/* ---------- Drawing (the projection is PR_COEFF / PROJ from the Fortran) ---------- */
+function coeffs(){
+  const t = view.theta*D2R, p = view.psi*D2R;
+  return [Math.sin(t), Math.cos(t), 0, -Math.sin(p)*Math.cos(t), Math.sin(p)*Math.sin(t), Math.cos(p)];
+}
+function esc(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+function markup(){
+  const W = plot.clientWidth || 900, H = plot.clientHeight || 650;
+  const c = coeffs();
+  const qlim = +$("rad").value > 0 ? +$("rad").value : (objs.length ? Math.max(...objs.map(o => o.el.a*(1+o.el.e)*1.2)) : 35);
+  const sc = Math.min(W,H)*0.45/qlim*view.zoom;              // pixels per AU
+  const cx = W/2 + view.px, cy = H/2 + view.py;
+  const P = (x,y,z=0) => [cx + sc*(c[0]*x + c[1]*y + c[2]*z), cy - sc*(c[3]*x + c[4]*y + c[5]*z)];
+  const pt = a => a[0].toFixed(1) + " " + a[1].toFixed(1);
+  const R = Math.min(W,H)/2/sc;                              // visible radius, AU
+  const Rv = (Math.hypot(W,H)/2 + Math.hypot(view.px,view.py))/sc;
+  const xl = 8*Rv;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Helvetica, Arial, sans-serif">`;
+  s += `<rect width="${W}" height="${H}" fill="#fff"/>`;
+
+  // axes
+  s += `<path d="M${pt(P(-xl,0))}L${pt(P(xl,0))}M${pt(P(0,-xl))}L${pt(P(0,xl))}" stroke="#000" stroke-width="1" fill="none"/>`;
+
+  // ticks on axes: 1 AU minor / 5 AU major when zoomed in, every 15 AU otherwise
+  const minor = R <= 20 ? 1 : 15, major = R <= 20 ? 5 : 15, N = Math.ceil(Rv/minor)*minor;
+  let ticks = "", labels = "";
+  for (let i = -N; i <= N; i += minor){
+    const isMaj = i % major === 0, tl = (isMaj ? 5 : 2.5)/sc;
+    ticks += `M${pt(P(i,-tl))}L${pt(P(i,tl))}M${pt(P(-tl,i))}L${pt(P(tl,i))}`;
+    if (isMaj && i){
+      const a = P(i,-tl), b = P(-tl,i);
+      labels += `<text x="${a[0].toFixed(1)}" y="${(a[1]+12).toFixed(1)}" text-anchor="middle">${Math.abs(i)}</text>`;
+      labels += `<text x="${(b[0]-5).toFixed(1)}" y="${(b[1]+3).toFixed(1)}" text-anchor="end">${Math.abs(i)}</text>`;
+    }
+  }
+  s += `<path d="${ticks}" stroke="#000" stroke-width=".8" fill="none"/><g font-size="10" fill="#000">${labels}</g>`;
+
+  // longitude ticks every 10° at the plot radius, labelled 0/90/180/270
+  let lon = "";
+  for (let a = 0; a < 360; a += 10){
+    const r = a*D2R;
+    lon += `M${pt(P(Math.cos(r)*qlim, Math.sin(r)*qlim))}L${pt(P(Math.cos(r)*qlim*.95, Math.sin(r)*qlim*.95))}`;
+  }
+  s += `<path d="${lon}" stroke="#000" stroke-width=".8" fill="none"/><g font-size="10" text-anchor="middle" fill="#000">`;
+  for (const a of [2,92,182,272]){
+    const r = a*D2R, p = P(Math.cos(r)*qlim*.9, Math.sin(r)*qlim*.9);
+    s += `<text x="${p[0].toFixed(1)}" y="${(p[1]+3).toFixed(1)}">${Math.round(a/90)*90 % 360}</text>`;
+  }
+  s += `</g>`;
+
+  // planet orbits (circles, 72 points) with names at 180°; inner planets hidden when zoomed far out
+  for (let k = R >= 25 ? 4 : 0; k < 8; k++){
+    const [name, ap] = PLANETS[k];
+    let d = "";
+    for (let i = 1; i <= 72; i++){
+      const r = i*5*D2R;
+      d += (i === 1 ? "M" : "L") + pt(P(Math.cos(r)*ap, Math.sin(r)*ap));
+    }
+    const lp = P(-ap, 0);
+    s += `<path d="${d}Z" stroke="#3a4a8a" stroke-width=".8" fill="none"/>`;
+    s += `<text x="${(lp[0]+4).toFixed(1)}" y="${(lp[1]-4).toFixed(1)}" font-size="11" fill="#3a4a8a">${name}</text>`;
+  }
+
+  // Sun
+  const sun = P(0,0,0);
+  s += `<circle cx="${sun[0].toFixed(1)}" cy="${sun[1].toFixed(1)}" r="5" fill="#f5b301" stroke="#7a5600" stroke-width="1"/>`;
+
+  // minor planets: a line from each orbit sample down to the ecliptic, plus the sample itself
+  for (const o of objs){
+    let stalks = "", dots = "";
+    for (const q of o.orb.pts){
+      const f = P(q.x, q.y, 0), p = P(q.x, q.y, q.z);
+      stalks += `M${pt(f)}L${pt(p)}`;
+      dots += `M${pt(p)}h0`;
+    }
+    s += `<path d="${stalks}" stroke="${o.color}" stroke-opacity=".4" stroke-width=".6" fill="none"/>`;
+    s += `<path d="${dots}" stroke="${o.color}" stroke-width="3.2" stroke-linecap="round" fill="none"/>`;
+    const n = o.now, np = P(n.x, n.y, n.z), nf = P(n.x, n.y, 0);
+    s += `<path d="M${pt(nf)}L${pt(np)}" stroke="${o.color}" stroke-width="1" fill="none"/>`;
+    s += `<circle cx="${np[0].toFixed(1)}" cy="${np[1].toFixed(1)}" r="6" fill="none" stroke="${o.color}" stroke-width="1.6"/>`;
+  }
+  // legend, top left: symbol + designation for each object
+  objs.forEach((o, k) => {
+    const y = 30 + k*20;
+    s += `<circle cx="22" cy="${y-4}" r="3.2" fill="${o.color}"/><text x="34" y="${y}" font-size="14" fill="#000">${esc(o.name)}</text>`;
+  });
+  if (objs.length) s += `<text x="16" y="${34 + objs.length*20}" font-size="11" fill="#666">ring = position today</text>`;
+  s += `<text x="${W-16}" y="${H-14}" font-size="11" text-anchor="end" fill="#000">Step: ${Math.max(+$("step").value || 30, .1).toFixed(1)} days   Angles: ${Math.round(view.theta)} ${Math.round(view.psi)}</text>`;
+  return s + `</svg>`;
+}
+
+let queued = false;
+function render(){
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(() => { queued = false; plot.innerHTML = markup(); });
+}
+function syncInputs(){ $("theta").value = Math.round(view.theta); $("psi").value = Math.round(view.psi); }
+
+/* ---------- Info panel ---------- */
+function showInfo(){
+  const iso = jd => new Date((jd - 2440587.5)*864e5).toISOString().slice(0,10);
+  const f = (v,d=5) => v.toFixed(d);
+  $("info").innerHTML = objs.map(o => {
+    const e = o.el, per = 2*Math.PI/e.n/YEAR;
+    return `<details class="obj"><summary><i style="background:${o.color}"></i><span>${esc(o.name)}</span>
+      <button type="button" class="del" data-id="${o.id}" title="Remove" aria-label="Remove ${esc(o.name)}">×</button></summary>
+      <table>
+      <tr><td>Epoch</td><td>${iso(e.epoch)}</td></tr>
+      <tr><td>a (AU)</td><td>${f(e.a)}</td></tr>
+      <tr><td>e</td><td>${f(e.e,6)}</td></tr>
+      <tr><td>i (°)</td><td>${f(e.i/D2R)}</td></tr>
+      <tr><td>Ω node (°)</td><td>${f(e.Om/D2R)}</td></tr>
+      <tr><td>ω perihelion (°)</td><td>${f(e.w/D2R)}</td></tr>
+      <tr><td>M (°)</td><td>${f(e.M/D2R)}</td></tr>
+      <tr><td>n (°/day)</td><td>${f(e.n/D2R,7)}</td></tr>
+      <tr><td>Period</td><td>${per.toFixed(3)} yr (${(per*YEAR).toFixed(0)} d)</td></tr>
+      </table></details>`;
+  }).join("") + (objs.length ? `<p class="cnt">${objs.length} of ${MAXOBJ} objects</p>` : "");
+}
+$("info").addEventListener("click", ev => {
+  const b = ev.target.closest(".del");
+  if (!b) return;
+  ev.preventDefault();
+  const k = objs.findIndex(o => o.id === +b.dataset.id);
+  if (k < 0) return;
+  const [gone] = objs.splice(k, 1);
+  setMsg("Removed " + gone.name + ".");
+  showInfo(); render();
+});
+
+/* ---------- Loading ---------- */
+function setMsg(text, err, detail){
+  const m = $("msg");
+  m.className = err ? "err" : "";
+  m.textContent = text;
+  if (detail){ const p = document.createElement("pre"); p.textContent = detail; m.appendChild(p); }
+}
+function applyElements(r){
+  if (objs.some(o => o.name === r.name)) throw new Error(r.name + " is already plotted.");
+  if (objs.length >= MAXOBJ) throw new Error("Maximum of " + MAXOBJ + " objects. Remove one first.");
+  const used = new Set(objs.map(o => o.color));
+  objs.push({id:nextId++, name:r.name, el:r.el, orb:buildOrbit(r.el, Math.max(+$("step").value || 30, .1)),
+             now:position(r.el.epoch, r.el), color:PALETTE.find(c => !used.has(c))});
+  $("paste").hidden = true;
+  setMsg("Added " + r.name + ".");
+  showInfo(); render();
+}
+function showPaste(query){
+  setMsg("Browsers cannot query JPL Horizons directly. Open the link, copy the text it shows, and paste it below.");
+  $("plink").href = JPL + "?" + horizonsQuery(query);
+  $("plink").textContent = "Open the Horizons reply for “" + query.trim() + "”";
+  $("paste").hidden = false;
+}
+async function load(query){
+  if (!query.trim()) return;
+  if (objs.length >= MAXOBJ){ setMsg("Maximum of " + MAXOBJ + " objects. Remove one first.", true); return; }
+  setMsg("Asking JPL Horizons…");
+  try {
+    applyElements(parseHorizons(await fetchHorizons(query), query));
+  } catch (err){
+    if (err.fallback) showPaste(query); else setMsg(err.message, true, err.detail);
+  }
+}
+$("puse").addEventListener("click", () => {
+  try { applyElements(parseHorizons($("ptxt").value, $("des").value || "object")); }
+  catch (err){ setMsg(err.message, true, err.detail); }
+});
+$("f").addEventListener("submit", ev => { ev.preventDefault(); load($("des").value); });
+function rebuild(){ for (const o of objs) o.orb = buildOrbit(o.el, Math.max(+$("step").value || 30, .1)); render(); }
+$("step").addEventListener("input", rebuild);
+$("rad").addEventListener("input", render);
+$("theta").addEventListener("input", () => { view.theta = +$("theta").value || 0; render(); });
+$("psi").addEventListener("input", () => { view.psi = Math.max(-90, Math.min(90, +$("psi").value || 0)); render(); });
+$("reset").addEventListener("click", () => { Object.assign(view, {theta:150, psi:20, zoom:1, px:0, py:0}); syncInputs(); render(); });
+
+/* ---------- Mouse: rotate / tilt, pan, zoom ---------- */
+let drag = null;
+plot.addEventListener("contextmenu", e => e.preventDefault());
+plot.addEventListener("pointerdown", e => {
+  plot.setPointerCapture(e.pointerId);
+  drag = {x:e.clientX, y:e.clientY, pan:e.shiftKey || e.button !== 0};
+  plot.classList.add("drag");
+});
+plot.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  drag.x = e.clientX; drag.y = e.clientY;
+  if (drag.pan){
+    const lim = 3*Math.max(plot.clientWidth, plot.clientHeight);
+    view.px = Math.max(-lim, Math.min(lim, view.px + dx));
+    view.py = Math.max(-lim, Math.min(lim, view.py + dy));
+  } else {
+    view.theta = ((view.theta + dx*0.4) % 360 + 360) % 360;
+    view.psi = Math.max(-90, Math.min(90, view.psi + dy*0.4));
+    syncInputs();
+  }
+  render();
+});
+const endDrag = () => { drag = null; plot.classList.remove("drag"); };
+plot.addEventListener("pointerup", endDrag);
+plot.addEventListener("pointercancel", endDrag);
+plot.addEventListener("wheel", e => {
+  e.preventDefault();
+  const rect = plot.getBoundingClientRect();
+  const mx = e.clientX - rect.left - rect.width/2, my = e.clientY - rect.top - rect.height/2;
+  const z = Math.max(0.02, Math.min(500, view.zoom*Math.exp(-e.deltaY*0.0015))), k = z/view.zoom;
+  view.px = mx - (mx - view.px)*k;           // keep the point under the cursor fixed
+  view.py = my - (my - view.py)*k;
+  view.zoom = z;
+  render();
+}, {passive:false});
+plot.addEventListener("dblclick", () => { Object.assign(view, {zoom:1, px:0, py:0}); render(); });
+window.addEventListener("resize", render);
+
+/* ---------- SVG export ---------- */
+$("exp").addEventListener("click", () => {
+  const blob = new Blob([markup()], {type:"image/svg+xml"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = (objs.length === 1 ? objs[0].name.replace(/[^\w.-]+/g, "_") : "orbit") + ".svg";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+$("ep").value = location.protocol.startsWith("http") ? "/horizons.api" : "";
+syncInputs();
+render();
+load($("des").value);
+</script>
+</body>
+</html>

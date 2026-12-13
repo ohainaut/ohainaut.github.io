@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Bidirectional asteroid photometry calculator with linked Sun–Earth–object observing geometry.">
+  <title>Radius ↔ M(1,1,0) ↔ Apparent Magnitude</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f8fb;
+      --panel: #ffffff;
+      --ink: #203245;
+      --muted: #62758a;
+      --line: #dce5ee;
+      --blue: #125a9f;
+      --blue-wash: #f0f7ff;
+      --green: #146b46;
+      --green-wash: #effaf1;
+      --green-edge: #36aa65;
+      --shadow: 0 14px 40px rgba(30, 53, 78, .055);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 290px; background: var(--paper); color: var(--ink); line-height: 1.5; }
+    .page { max-width: 1150px; margin: 0 auto; padding: 38px 24px 66px; }
+    .heading { display: flex; gap: 24px; justify-content: space-between; align-items: flex-start; margin-bottom: 27px; }
+    .eyebrow { color: var(--blue); letter-spacing: .115em; font-size: .76rem; font-weight: 750; text-transform: uppercase; margin: 0 0 5px; }
+    h1 { font-size: clamp(1.7rem, 3.5vw, 2.45rem); line-height: 1.17; letter-spacing: -.035em; margin: 0; font-weight: 760; }
+    .subtitle { color: var(--muted); margin: 12px 0 0; font-size: .95rem; max-width: 660px; }
+    button { font: inherit; cursor: pointer; }
+    .reset { flex: 0 0 auto; border: 1px solid var(--line); color: var(--ink); background: white; border-radius: 11px; padding: 9px 15px; font-weight: 600; }
+    .reset:hover, .sample:hover { border-color: #aabed0; background: #f8fbff; }
+    .section-caption { margin: 0 0 12px; font-size: .87rem; font-weight: 700; letter-spacing: .006em; }
+    .triad { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+    .triad-card { border: 2px solid #d8e7f7; border-radius: 17px; background: var(--blue-wash); padding: 19px 18px 15px; transition: border-color .15s, background .15s; min-width: 0; }
+    .triad-card.primary { border-color: var(--green-edge); background: var(--green-wash); box-shadow: 0 0 0 2px rgba(54,170,101,.07); }
+    .card-title { display: flex; align-items: center; justify-content: space-between; gap: 7px; margin-bottom: 12px; min-height: 25px; }
+    .card-title label { font-weight: 720; font-size: .99rem; }
+    .chip { font-size: .69rem; line-height: 1.4; font-weight: 760; color: var(--blue); padding: 4px 8px; border: 1px solid #c2d8ef; background: #e9f4ff; border-radius: 100px; white-space: nowrap; }
+    .primary .chip { color: var(--green); border-color: #b0ddba; background: #ddf3e1; }
+    .entry-row { display: flex; align-items: baseline; gap: 10px; }
+    .entry-row input { color: var(--blue); display: block; min-width: 0; width: 100%; background: white; border: 1px solid #c3d9ee; border-radius: 9px; outline: none; padding: 12px 12px; font-size: clamp(1.1rem, 2vw, 1.4rem); font-weight: 660; letter-spacing: -.015em; }
+    .primary .entry-row input { color: #145637; border-color: #85cca0; }
+    .entry-row input:focus { outline: 3px solid rgba(18,90,159,.16); outline-offset: 1px; }
+    .primary .entry-row input:focus { outline-color: rgba(34,139,76,.23); }
+    .unit { flex: 0 0 auto; color: var(--muted); font-weight: 700; font-size: .85rem; }
+    .hint { color: var(--muted); font-size: .79rem; margin: 10px 0 0; min-height: 2.2em; }
+    input[type=number] { appearance: textfield; -moz-appearance: textfield; }
+    input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .status { padding: 10px 0 4px; color: var(--muted); font-size: .85rem; min-height: 32px; }
+    .status.error { color: #b62e39; font-weight: 650; }
+    .sample-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 29px; }
+    .sample-wrap .label { color: var(--muted); font-size: .79rem; margin-right: 4px; }
+    .sample { font-size: .78rem; border: 1px solid var(--line); color: var(--ink); background: white; border-radius: 7px; padding: 5px 10px; }
+    .below { display: grid; grid-template-columns: minmax(275px, .93fr) minmax(0, 1.34fr); gap: 19px; align-items: stretch; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 17px; box-shadow: var(--shadow); padding: 21px; min-width: 0; }
+    .panel h2 { font-size: 1.06rem; margin: 0 0 3px; letter-spacing: -.012em; }
+    .subheading { margin: 0 0 22px; color: var(--muted); font-size: .81rem; }
+    .formgrid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 15px; row-gap: 14px; }
+    .parameter { display: grid; gap: 6px; min-width: 0; }
+    .parameter label { font-size: .79rem; font-weight: 670; }
+    .parameter .control { display: flex; align-items: center; gap: 6px; }
+    .parameter input, .parameter select { min-width: 0; width: 100%; border: 1px solid #cdd9e3; border-radius: 8px; background: #fff; padding: 9px 9px; min-height: 43px; color: var(--ink); font: inherit; font-size: .91rem; }
+    .parameter input:focus-visible, .parameter select:focus-visible { outline: 2px solid rgba(18,90,159,.25); outline-offset: 1px; }
+    .suffix { font-size: .75rem; color: var(--muted); flex-shrink: 0; }
+    .geo-label { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px; }
+    .geo-tag { font-size: .66rem; font-weight: 720; border-radius: 5px; border: 1px solid #cad7e4; background: #f2f5f8; color: #63778a; padding: 1px 5px; }
+    .geometry-field.geo-edited input { border-color: var(--green-edge); background: var(--green-wash); color: var(--green); font-weight: 680; box-shadow: 0 0 0 1px #36aa6520; }
+    .geometry-field.geo-edited .geo-tag { border-color: #abdfbd; color: var(--green); background: #e5f6e8; }
+    .geometry-field.geo-derived input { border-color: #bed4ed; background: var(--blue-wash); color: var(--blue); }
+    .geometry-field.geo-derived .geo-tag { border-color: #c2d8ef; background: #e9f4ff; color: var(--blue); }
+    .geo-note { font-size: .8rem; color: var(--muted); margin: 14px 0 5px; }
+    .geo-status { font-size: .79rem; color: #526a7f; margin: 0 0 3px; min-height: 1.5em; }
+    .geo-status.error { color: #b62e39; font-weight: 640; }
+    .geo-swap { margin: 6px 0 0; color: var(--blue); border: 1px solid #bed4ed; background: #f4f9ff; border-radius: 8px; padding: 6px 10px; font-size: .78rem; font-weight: 690; }
+    .geo-swap:hover { background: #e7f2ff; }
+    .geo-swap[hidden] { display: none; }
+    .read-only { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); background: #f5f8fa; padding: 9px 10px; border-radius: 8px; min-height: 43px; font-size: .88rem; }
+    .read-only strong { color: var(--ink); font-size: .92rem; white-space: nowrap; }
+    .expander { border-top: 1px solid var(--line); margin-top: 19px; padding-top: 14px; }
+    .expander summary { cursor: pointer; font-size: .86rem; font-weight: 690; color: var(--blue); }
+    .expander[open] summary { margin-bottom: 15px; }
+    .results { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 11px; }
+    .result { border: 1px solid var(--line); border-radius: 11px; padding: 13px 14px; min-width: 0; background: #fafcfe; }
+    .result .r-name { color: var(--muted); font-size: .79rem; }
+    .result .r-value { font-size: clamp(.99rem, 1.6vw, 1.23rem); font-weight: 710; color: #233d55; overflow-wrap: anywhere; margin-top: 5px; }
+    .result .r-unit { color: var(--muted); font-size: .75rem; font-weight: 500; margin-left: 3px; white-space: nowrap; }
+    .result.wide { grid-column: span 2; }
+    .result.wide .r-value { color: var(--blue); }
+    .footnote { color: var(--muted); font-size: .75rem; line-height: 1.5; margin: 16px 0 0; }
+    .methods { margin-top: 22px; padding: 0 2px; }
+    .methods summary { cursor: pointer; color: var(--blue); font-size: .9rem; font-weight: 680; }
+    .formula-body { background: white; border: 1px solid var(--line); border-radius: 13px; padding: 16px 18px; margin-top: 10px; color: #405469; font-size: .88rem; }
+    .formula { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #f6f9fc; margin: 9px 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-x: auto; white-space: nowrap; color: #223c52; font-size: .82rem; }
+    .formula-body p { margin: 8px 0; }
+    .footer { color: #8b99a7; margin-top: 24px; font-size: .73rem; }
+    @media (max-width: 820px) { .below { grid-template-columns: 1fr; } }
+    @media (max-width: 680px) {
+      .page { padding: 23px 14px 38px; }
+      .heading { gap: 15px; }
+      .reset { font-size: .8rem; padding: 8px 10px; }
+      .triad { grid-template-columns: 1fr; gap: 10px; }
+      .triad-card { padding: 14px 16px 10px; }
+      .card-title { margin-bottom: 8px; }
+      .hint { margin-top: 7px; min-height: 0; }
+      .sample-wrap { margin-bottom: 20px; }
+      .panel { padding: 18px; }
+    }
+    @media (max-width: 365px) { .formgrid { grid-template-columns: 1fr; } .results { grid-template-columns: 1fr; } .result.wide { grid-column: auto; } }
+  </style>
+</head>
+<body>
+<main class="page">
+  <header class="heading">
+    <div>
+      <p class="eyebrow">Asteroid photometry · Interactive calculator</p>
+      <h1>Radius ↔ M(1,1,0) ↔ Mag</h1>
+      <p class="subtitle">Edit <strong>any one</strong> of the three linked quantities. The one you last changed stays fixed (green), while the other two are recalculated (blue).</p>
+    </div>
+    <button class="reset" id="reset" type="button" title="Return to the initial spreadsheet example">Reset</button>
+  </header>
+
+  <section aria-labelledby="linked-title">
+    <p id="linked-title" class="section-caption">Linked values</p>
+    <div class="triad">
+      <div class="triad-card primary" data-card="radius">
+        <div class="card-title"><label for="radius">Radius</label><span class="chip" data-badge="radius">Entered</span></div>
+        <div class="entry-row"><input id="radius" type="number" min="0" step="any" inputmode="decimal" value="1" aria-describedby="radius-hint"><span class="unit">km</span></div>
+        <p class="hint" id="radius-hint">Physical radius of the object</p>
+      </div>
+      <div class="triad-card" data-card="m110">
+        <div class="card-title"><label for="m110">M(1,1,0)</label><span class="chip" data-badge="m110">Calculated</span></div>
+        <div class="entry-row"><input id="m110" type="number" step="any" inputmode="decimal" aria-describedby="m110-hint"><span class="unit">mag</span></div>
+        <p class="hint" id="m110-hint">Magnitude at r = Δ = 1 AU, zero phase angle</p>
+      </div>
+      <div class="triad-card" data-card="mag">
+        <div class="card-title"><label for="mag">Observed Mag</label><span class="chip" data-badge="mag">Calculated</span></div>
+        <div class="entry-row"><input id="mag" type="number" step="any" inputmode="decimal" aria-describedby="mag-hint"><span class="unit">mag</span></div>
+        <p class="hint" id="mag-hint">Apparent magnitude at the geometry below</p>
+      </div>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite">Radius is currently the independent input.</div>
+    <div class="sample-wrap" aria-label="Original spreadsheet examples">
+      <span class="label">Original worksheet examples:</span>
+      <button class="sample" type="button" data-example="radius">Radius = 1 km</button>
+      <button class="sample" type="button" data-example="m110">M(1,1,0) = 15.96</button>
+      <button class="sample" type="button" data-example="mag">Mag = 20</button>
+    </div>
+  </section>
+
+  <div class="below">
+    <section class="panel" aria-labelledby="settings-title">
+      <h2 id="settings-title">Model parameters</h2>
+      <p class="subheading">Common inputs for all three calculations</p>
+      <div class="formgrid">
+        <div class="parameter">
+          <label for="filter">Photometric filter</label>
+          <select id="filter">
+            <option value="B">B</option>
+            <option value="V" selected>V</option>
+            <option value="R">R</option>
+            <option value="I">I</option>
+            <option value="Free">Free (BVRI sum)</option>
+            <option value="F350LP">F350LP</option>
+            <option value="rprim">r′ (rprim)</option>
+          </select>
+        </div>
+        <div class="parameter">
+          <label for="sunmag">Solar magnitude in filter</label>
+          <div class="read-only"><strong id="sunmag">−26.750</strong><span class="suffix">mag</span></div>
+        </div>
+        <div class="parameter">
+          <label for="albedo">Geometric albedo (p)</label>
+          <div class="control"><input id="albedo" type="number" min="0" step="any" value="0.2"></div>
+        </div>
+        <div class="parameter">
+          <label for="beta">Phase coefficient (β)</label>
+          <div class="control"><input id="beta" type="number" step="any" value="0"><span class="suffix">mag/°</span></div>
+        </div>
+        <div class="parameter geometry-field" data-geometry="r">
+          <div class="geo-label"><label for="r">Heliocentric distance (r)</label><span class="geo-tag" data-geometry-badge="r">Entered</span></div>
+          <div class="control"><input id="r" type="number" min="0" step="any" value="12.8"><span class="suffix">AU</span></div>
+        </div>
+        <div class="parameter geometry-field" data-geometry="delta">
+          <div class="geo-label"><label for="delta">Geocentric distance (Δ)</label><span class="geo-tag" data-geometry-badge="delta">Held</span></div>
+          <div class="control"><input id="delta" type="number" min="0" step="any" value="12.4"><span class="suffix">AU</span></div>
+        </div>
+        <div class="parameter geometry-field" data-geometry="alpha">
+          <div class="geo-label"><label for="alpha">Phase angle (α)</label><span class="geo-tag" data-geometry-badge="alpha">Calculated</span></div>
+          <div class="control"><input id="alpha" type="number" min="0" max="180" step="any" value="4.1690995234"><span class="suffix">deg</span></div>
+        </div>
+        <div class="parameter">
+          <label>1 AU (spreadsheet constant)</label>
+          <div class="read-only"><strong>149,597,900</strong><span class="suffix">km</span></div>
+        </div>
+      </div>
+      <p class="geo-note"><strong>Linked geometry:</strong> Sun–Earth = 1 AU; α is the angle at the object. Edit any of r, Δ, or α: the most recently set other quantity is held fixed and the third is calculated.</p>
+      <p class="geo-status" id="geo-status" aria-live="polite"></p>
+      <button class="geo-swap" id="geo-swap" type="button" hidden>Use alternative triangle solution</button>
+      <details class="expander">
+        <summary>Additional physical assumptions</summary>
+        <div class="formgrid">
+          <div class="parameter">
+            <label for="density">Bulk density (ρ)</label>
+            <div class="control"><input id="density" type="number" min="0" step="any" value="3000"><span class="suffix">kg/m³</span></div>
+          </div>
+          <div class="parameter">
+            <label for="velocity">Impact speed</label>
+            <div class="control"><input id="velocity" type="number" min="0" step="any" value="20"><span class="suffix">km/s</span></div>
+          </div>
+          <div class="parameter">
+            <label for="particle-radius">Particle radius</label>
+            <div class="control"><input id="particle-radius" type="number" min="0" step="any" value="0.000001"><span class="suffix">m</span></div>
+          </div>
+          <div class="parameter">
+            <label for="particle-density">Particle density</label>
+            <div class="control"><input id="particle-density" type="number" min="0" step="any" value="3000"><span class="suffix">kg/m³</span></div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="panel" aria-labelledby="results-title">
+      <h2 id="results-title">Derived results</h2>
+      <p class="subheading">Automatically updated using the linked values</p>
+      <div class="results">
+        <div class="result wide">
+          <div class="r-name">Phase-corrected M(1,1,α)</div>
+          <div class="r-value"><span id="phase-mag">—</span><span class="r-unit">mag</span></div>
+        </div>
+        <div class="result">
+          <div class="r-name">Apparent angular radius</div>
+          <div class="r-value"><span id="angular-radius">—</span><span class="r-unit">arcsec</span></div>
+        </div>
+        <div class="result">
+          <div class="r-name">Cross-sectional area</div>
+          <div class="r-value"><span id="area">—</span><span class="r-unit">m²</span></div>
+        </div>
+        <div class="result">
+          <div class="r-name">Volume (sphere)</div>
+          <div class="r-value"><span id="volume">—</span><span class="r-unit">m³</span></div>
+        </div>
+        <div class="result">
+          <div class="r-name">Mass</div>
+          <div class="r-value"><span id="mass">—</span><span class="r-unit">kg</span></div>
+        </div>
+        <div class="result">
+          <div class="r-name">Kinetic energy</div>
+          <div class="r-value"><span id="energy">—</span><span class="r-unit">kT TNT</span></div>
+        </div>
+        <div class="result">
+          <div class="r-name">Approximate angular speed*</div>
+          <div class="r-value"><span id="speed">—</span><span class="r-unit">arcsec/h</span></div>
+        </div>
+      </div>
+      <p class="footnote">* The angular-speed result reproduces the worksheet's approximation, 147.84/Δ (Δ in AU); it is not an orbit-specific predicted motion. Mass and kinetic energy assume a spherical object, uniform bulk density, and the selected impact speed.</p>
+      <details class="expander">
+        <summary>Particle-cloud quantities (from worksheet)</summary>
+        <p class="footnote" style="margin:0 0 12px">Equivalent population of spherical particles whose combined geometric cross section equals that of the object. The spreadsheet's “particle size” is treated as a radius.</p>
+        <div class="results">
+          <div class="result"><div class="r-name">One particle's mass</div><div class="r-value"><span id="particle-mass">—</span><span class="r-unit">kg</span></div></div>
+          <div class="result"><div class="r-name">Number of particles</div><div class="r-value"><span id="particle-count">—</span></div></div>
+          <div class="result"><div class="r-name">Total particle mass</div><div class="r-value"><span id="particle-total">—</span><span class="r-unit">kg</span></div></div>
+          <div class="result"><div class="r-name">Albedo-weighted cross section (ASurf)</div><div class="r-value"><span id="effective-area">—</span><span class="r-unit">m²</span></div></div>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <details class="methods">
+    <summary>Equations and conventions</summary>
+    <div class="formula-body">
+      <p>The calculations follow the formulas and numerical constants of the supplied <em>M110</em> worksheet. Radius <strong>R</strong> and the astronomical unit <strong>AU</strong> must both be expressed in km in the first equation.</p>
+      <div class="formula">M(1,1,0) = M☉ − 2.5 log₁₀[ p × (R / AU)² ]</div>
+      <div class="formula">M(1,1,α) = M(1,1,0) + β α</div>
+      <div class="formula">m = M(1,1,0) + β α + 5 log₁₀(r Δ)</div>
+      <p>Here <strong>p</strong> is geometric albedo, <strong>β</strong> the linear phase coefficient in mag/degree, <strong>α</strong> the Sun–object–Earth phase angle in degrees, and <strong>r, Δ</strong> the heliocentric and geocentric distances in AU.</p>
+      <p>The geometry uses a fixed Sun–Earth separation of <strong>1 AU</strong>. With only two independent geometric quantities, the angle follows from the cosine rule:</p>
+      <div class="formula">1² = r² + Δ² − 2 r Δ cos α</div>
+      <div class="formula">α = arccos[(r² + Δ² − 1) / (2 r Δ)]</div>
+      <p>When α and one distance are specified, the remaining distance is obtained from a quadratic equation:</p>
+      <div class="formula">Δ = r cos α ± √(1 − r² sin² α)</div>
+      <div class="formula">r = Δ cos α ± √(1 − Δ² sin² α)</div>
+      <p>Some pairs of inputs do not describe a possible triangle; these are flagged. When both roots are physically positive, the calculator chooses the solution closest to the previous geometry and allows switching to the other branch.</p>
+      <p>The inverse relations are evaluated analytically, so changing either magnitude updates the radius without iterative numerical fitting. Angular radius is calculated using R/Δ in radians; mass uses 4πR³ρ/3, and energy uses ½Mv², with 1 kT TNT = 4.184 × 10¹² J.</p>
+      <p>As in the spreadsheet, the absolute magnitude convention uses the simplified geometric-albedo/spherical-target relation and the linear phase law. It is not a detailed scattering model or an H–G phase-function fit.</p>
+    </div>
+  </details>
+  <p class="footer">Olivier Hainaut, webtool generated from vintage Fortran</p>
+</main>
+<script>
+(() => {
+  'use strict';
+  const AU_KM = 149597900;                // Workbook cell C54
+  const JOULES_PER_KT_TNT = 4.184e12;     // Workbook kinetic energy conversion
+  const ARCSEC_PER_RADIAN = 180 * 3600 / Math.PI;
+  const sol = {B: -26.03, V: -26.75, R: -27.11, I: -27.51,
+               Free: -28.46, rprim: -26.95};
+  sol.F350LP = -2.5 * Math.log10(['B','V','R','I'].reduce((s,k) => s + Math.pow(10,-0.4*sol[k]), 0));
+
+  const $ = (id) => document.getElementById(id);
+  const fields = ['radius', 'm110', 'mag'];
+  const params = ['filter','albedo','beta','density','velocity','particle-radius','particle-density'];
+  const geomFields = ['r', 'delta', 'alpha'];
+  const geomNames = {r:'r (heliocentric distance)',delta:'Δ (geocentric distance)',alpha:'α (phase angle)'};
+  let source = 'radius';
+  let geomDrivers = ['delta', 'r']; // oldest first; the last one is held when the third is edited
+  let geometryError = '';
+  let lastGoodGeometry = {r:12.8,delta:12.4,alpha:4.169099523433933};
+  let alternate = null;
+
+  function valueOf(id) {
+    const str = $(id).value.trim();
+    if (!str) return NaN;
+    return Number(str);
+  }
+  function formatField(x, key) {
+    if (!Number.isFinite(x)) return '';
+    if (key === 'radius') {
+      if (Math.abs(x) >= 1e7 || (Math.abs(x) < 1e-5 && x !== 0)) return x.toExponential(7);
+      return Number(x.toPrecision(9)).toString();
+    }
+    return Number(x.toFixed(6)).toString();
+  }
+  function formatResult(x) {
+    if (!Number.isFinite(x)) return '—';
+    if (x === 0) return '0';
+    const a = Math.abs(x);
+    if (a >= 1e7 || a < 0.0001) return x.toExponential(4);
+    return x.toLocaleString('en-US', {maximumSignificantDigits: 7});
+  }
+  function formatGeometry(x) {
+    return Number(x.toPrecision(12)).toString();
+  }
+  function setGeometryBad(message) {
+    geometryError = message;
+    alternate = null;
+    $('geo-swap').hidden = true;
+    $('geo-status').textContent = message;
+    $('geo-status').classList.add('error');
+    calculate();
+  }
+  function geometryBadInput(key) {
+    const n = valueOf(key);
+    if (!Number.isFinite(n)) return `Enter a valid number for ${geomNames[key]}.`;
+    if ((key === 'r' || key === 'delta') && n <= 0) return `${geomNames[key]} must be positive.`;
+    if (key === 'alpha' && (n < 0 || n > 180)) return 'Phase angle α must be between 0° and 180°.';
+    return '';
+  }
+  function showGeometryRoles(derived) {
+    const held = geomDrivers[0];
+    const edited = geomDrivers[1];
+    for (const key of geomFields) {
+      const el = document.querySelector(`[data-geometry="${key}"]`);
+      el.classList.toggle('geo-edited', key === edited);
+      el.classList.toggle('geo-derived', key === derived);
+      document.querySelector(`[data-geometry-badge="${key}"]`).textContent = key === edited ? 'Entered' : key === held ? 'Held' : 'Calculated';
+    }
+  }
+  // A pair of geometry inputs constrains the third. The two roots of the
+  // distance quadratics correspond to distinct geometric configurations.
+  function solveGeometry() {
+    const derived = geomFields.find(key => !geomDrivers.includes(key));
+    showGeometryRoles(derived);
+    const bad = geomDrivers.map(geometryBadInput).find(Boolean);
+    if (bad) { $(derived).value = ''; setGeometryBad(bad); return; }
+
+    const a = valueOf('r'), d = valueOf('delta'), ang = valueOf('alpha');
+    let values = [];
+    if (derived === 'alpha') {
+      const cosine = (a * a + d * d - 1) / (2 * a * d);
+      if (!Number.isFinite(cosine) || Math.abs(cosine) > 1 + 1e-11) {
+        $(derived).value = '';
+        setGeometryBad('No triangle exists: the distances must satisfy |r − Δ| ≤ 1 AU ≤ r + Δ.');
+        return;
+      }
+      values = [Math.acos(Math.max(-1, Math.min(1, cosine))) * 180 / Math.PI];
+    } else {
+      const known = derived === 'delta' ? a : d;
+      const angle = ang * Math.PI / 180;
+      const radicand = 1 - (known * Math.sin(angle)) ** 2;
+      if (!Number.isFinite(radicand) || radicand < -1e-11) {
+        $(derived).value = '';
+        const maxAngle = known >= 1 ? (Math.asin(1 / known) * 180 / Math.PI).toFixed(6) : null;
+        setGeometryBad(maxAngle === null ? 'No triangle exists for these geometric inputs.' :
+          `No triangle exists for these inputs. With ${geomNames[derived === 'delta' ? 'r' : 'delta']} = ${known} AU, the phase angle cannot exceed ${maxAngle}°.`);
+        return;
+      }
+      const center = known * Math.cos(angle);
+      const root = Math.sqrt(Math.max(0, radicand));
+      values = [center - root, center + root].filter(v => Number.isFinite(v) && v > 0);
+      if (values.length === 0) {
+        $(derived).value = '';
+        setGeometryBad('No positive distance satisfies this Sun–Earth–object triangle.');
+        return;
+      }
+      values.sort((x,y) => Math.abs(x - lastGoodGeometry[derived]) - Math.abs(y - lastGoodGeometry[derived]));
+      if (values.length === 2 && Math.abs(values[0] - values[1]) < 1e-10 * Math.max(1,values[0],values[1])) values.pop();
+    }
+
+    const result = values[0];
+    $(derived).value = formatGeometry(result);
+    alternate = values.length > 1 ? {derived, value:values[1]} : null;
+    $('geo-swap').hidden = !alternate;
+    const held = geomDrivers[0];
+    const edited = geomDrivers[1];
+    geometryError = '';
+    lastGoodGeometry = {r:valueOf('r'),delta:valueOf('delta'),alpha:valueOf('alpha')};
+    $('geo-status').classList.remove('error');
+    $('geo-status').textContent = `${geomNames[held]} held fixed; ${geomNames[derived]} calculated.` +
+      (alternate ? ' Two valid solutions exist; you can switch branches.' : '');
+    calculate();
+  }
+  function editGeometry(key) {
+    // The most recently established *other* input stays independent.
+    const mostRecentOther = [...geomDrivers].reverse().find(k => k !== key);
+    geomDrivers = [mostRecentOther, key];
+    solveGeometry();
+  }
+  function swapGeometry() {
+    if (!alternate) return;
+    const {derived,value} = alternate;
+    const current = valueOf(derived);
+    $(derived).value = formatGeometry(value);
+    alternate = {derived,value:current};
+    lastGoodGeometry = {r:valueOf('r'),delta:valueOf('delta'),alpha:valueOf('alpha')};
+    $('geo-status').textContent = `Alternate triangle solution selected; ${geomNames[derived]} calculated. The other branch remains available.`;
+    calculate();
+  }
+  function setBadge() {
+    for (const key of fields) {
+      const active = key === source;
+      document.querySelector(`[data-card="${key}"]`).classList.toggle('primary', active);
+      document.querySelector(`[data-badge="${key}"]`).textContent = active ? 'Entered' : 'Calculated';
+    }
+  }
+  function clearCalculated() {
+    for (const key of fields) if (key !== source) $(key).value = '';
+    for (const id of ['phase-mag','angular-radius','area','volume','mass','energy','speed','particle-mass','particle-count','particle-total','effective-area']) $(id).textContent = '—';
+  }
+  function fail(message) {
+    clearCalculated();
+    $('status').textContent = message;
+    $('status').classList.add('error');
+  }
+  function calculate() {
+    setBadge();
+    if (geometryError) { fail('The observing geometry is invalid. Correct the highlighted geometry inputs.'); return; }
+    const sunMag = sol[$('filter').value];
+    $('sunmag').textContent = Number(sunMag).toFixed(3).replace('-', '−');
+    const p = valueOf('albedo');
+    const beta = valueOf('beta');
+    const r = valueOf('r');
+    const delta = valueOf('delta');
+    const alpha = valueOf('alpha');
+    const rho = valueOf('density');
+    const velocityKmS = valueOf('velocity');
+    const particleRadius = valueOf('particle-radius');
+    const particleDensity = valueOf('particle-density');
+    const isFiniteInput = [sunMag,p,beta,r,delta,alpha,rho,velocityKmS,particleRadius,particleDensity].every(Number.isFinite);
+    if (!isFiniteInput || p <= 0 || r <= 0 || delta <= 0 || alpha < 0 || alpha > 180 || rho <= 0 || velocityKmS < 0 || particleRadius <= 0 || particleDensity <= 0) {
+      fail('Check parameters: p, r, Δ, density, and particle radius/density must be positive; phase angle must be 0–180°; speed must be nonnegative.');
+      return;
+    }
+
+    const input = valueOf(source);
+    if (!Number.isFinite(input) || (source === 'radius' && input <= 0)) {
+      fail(source === 'radius' ? 'Enter a positive physical radius.' : 'Enter a valid magnitude.');
+      return;
+    }
+
+    const phaseCorrection = beta * alpha;
+    const distanceCorrection = 5 * Math.log10(r * delta);
+    let R, M, m;
+    if (source === 'radius') {
+      R = input;
+      M = sunMag - 2.5 * Math.log10(p * Math.pow(R / AU_KM, 2));
+      m = M + phaseCorrection + distanceCorrection;
+    } else if (source === 'm110') {
+      M = input;
+      R = AU_KM * Math.sqrt(Math.pow(10, (sunMag - M) / 2.5) / p);
+      m = M + phaseCorrection + distanceCorrection;
+    } else {
+      m = input;
+      M = m - phaseCorrection - distanceCorrection;
+      R = AU_KM * Math.sqrt(Math.pow(10, (sunMag - M) / 2.5) / p);
+    }
+
+    if (![R,M,m].every(Number.isFinite) || R <= 0) {
+      fail('The calculated radius or magnitude is outside the supported numerical range.');
+      return;
+    }
+    const computed = {radius: R, m110: M, mag: m};
+    for (const key of fields) if (key !== source) $(key).value = formatField(computed[key],key);
+    const Rm = 1000 * R;
+    const volume = 4 / 3 * Math.PI * Rm ** 3;
+    const mass = volume * rho;
+    const area = Math.PI * Rm ** 2;
+    const energy = 0.5 * mass * (velocityKmS * 1000) ** 2 / JOULES_PER_KT_TNT;
+    const data = {
+      'phase-mag': M + phaseCorrection,
+      'angular-radius': R / (delta * AU_KM) * ARCSEC_PER_RADIAN,
+      area, volume, mass, energy,
+      speed: 147.84 / delta,
+      'particle-mass': (4 / 3 * Math.PI * particleRadius ** 3) * particleDensity,
+      'particle-count': (Rm / particleRadius) ** 2,
+      'particle-total': (4 / 3 * Math.PI * particleRadius ** 3) * particleDensity * (Rm / particleRadius) ** 2,
+      'effective-area': p * area
+    };
+    for (const [id,x] of Object.entries(data)) $(id).textContent = formatResult(x);
+    $('status').classList.remove('error');
+    const labels = {radius:'Radius',m110:'M(1,1,0)',mag:'Observed Mag'};
+    $('status').textContent = `${labels[source]} is the independent input. Changing a model parameter keeps this value fixed.`;
+  }
+
+  function chooseSource(key, value) {
+    source = key;
+    $(key).value = String(value);
+    calculate();
+  }
+  function reset() {
+    const defaults = {filter:'V',albedo:'0.2',beta:'0',r:'12.8',delta:'12.4',alpha:'4.1690995234',density:'3000',velocity:'20','particle-radius':'0.000001','particle-density':'3000'};
+    for (const [key,value] of Object.entries(defaults)) $(key).value = value;
+    geomDrivers = ['delta','r'];
+    lastGoodGeometry = {r:12.8,delta:12.4,alpha:4.169099523433933};
+    geometryError = '';
+    source = 'radius';
+    $('radius').value = '1';
+    solveGeometry();
+  }
+  for (const key of fields) {
+    $(key).addEventListener('input', () => { source = key; calculate(); });
+  }
+  for (const key of params) {
+    $(key).addEventListener('input', calculate);
+    $(key).addEventListener('change', calculate);
+  }
+  for (const key of geomFields) {
+    $(key).addEventListener('input', () => editGeometry(key));
+  }
+  $('geo-swap').addEventListener('click', swapGeometry);
+  for (const button of document.querySelectorAll('[data-example]')) {
+    button.addEventListener('click', () => {
+      const key = button.dataset.example;
+      const values = {radius:'1',m110:'15.96',mag:'20'};
+      chooseSource(key, values[key]);
+    });
+  }
+  $('reset').addEventListener('click', reset);
+  solveGeometry();
+})();
+</script>
+</body>
+</html>
