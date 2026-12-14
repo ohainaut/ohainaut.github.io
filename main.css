@@ -275,3 +275,11 @@ footer {
     border-top: 1px solid var(--panel-border);
   }
 }
+figure { margin: 1.5rem 0; }
+figure > a, .sky-panels a { display: block; background: white; border: 1px solid var(--panel-border); }
+figure img { display: block; margin: auto; max-width: 100%; height: auto; max-height: 680px; object-fit: contain; }
+.figure-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.figure-pair > a { min-width: 0; }
+.figure-pair > a img { width: 100%; }
+.figure-pair figcaption { grid-column: 1 / -1; }
+figcaption { font-size: .95rem; font-style: italic; color: #595446; margin-top: .55rem; }

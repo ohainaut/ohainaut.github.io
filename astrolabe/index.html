@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Olivier Hainaut">
+    <meta name="author" content="ohainaut@eso.org">
+    <meta name="keywords" content="TNO, Transneptunian Objects, KBO, Kuiper Belt, Comets, Centaurs, Main Belt Comets, Distant Comets, Halley, Hale-Bopp">
+    <title>Olivier Hainaut</title>
+    <link rel="stylesheet" href="../main.css">
+    <TITLE>Astrolabe generator</TITLE>
+</head>
+
+
+<body>
+  <div class="page" style="--toc-bg-image: url('astrolabe/pictures/Iranian_Astrolabe_14.jpg');">
+    <nav class="toc" aria-label="Table of contents">
+      <h2><a href="../index.html">Olivier Hainaut</a></h2>
+      <ul>
+        <li><a href="../tools/astrolabe_ESO.html">Astrolabe Generator</a></li>
+        <li><a href="#top" >Astrolabe instructions</a></li>
+        <li><a href="#projections" >Projections</a></li>
+        <li><a href="#parts" >Components of the astrolable</a></li>
+        <li><a href="#assembly" >Assembly of the components</a></li>
+        <li><a href="#manual" >Astrolabe user's manual</a></li>
+        <li><a href="#credit" >Credits and acknowledgements</a></li>
+      </ul>
+    </nav>
+
+
+<main class="content" id="home">
+    
+    
+    
+
+<!---===== MENU ====--->
+<a class="box" href="https://www.eso.org/~ohainaut/bin/astrolabe.cgi">Home</a>
+<a class="box"  href="https://www.eso.org/~ohainaut/astrolabe/manual.html">Instructions</a>
+<a class="box"  href="https://www.eso.org/~ohainaut/astrolabe/credits.html">Credits</a>
+<!---===== MAIN ====--->
+
+<h1>Astrolabe</h1>
+<article>
+<section>
+
+<p><strong>The python tool available at <a href="https://github.com/ohainaut/astrolabe">gitHub</a> and here as a <a href="../tools/astrolabe_ESO.html">web-tool</a> generates a fully fuctional, high-precision astrolabe. It can be used on-screen, or the various parts can be downloaded and assembled.</strong>
+
+    The astrolabe can be used to prepare observations, to perform a series of astronomical calculation -such as time of sunset, sunrise, time of twilight, rise, transit, set of any star, calculation of the elevation and azimuth of any star.
+
+<p> One can generate traditional astrolabe, in stereographic projection as seen from outside the celestial sphere. This is useful to understand how traditional astrolabe work, or to study a real ancient astrolabe and rebuild description --eg identifying the stars on its rete, or identifying cryptic inscriptions. One can also generate "modern" astrolabes, using a much more compact polar projection and viewing the celestial sphere from the inside.
+
+<figure><center>
+    <a href="../tools/astrolabe_ESO.html" target="_blank" rel="noopener">
+        <img src="pictures/astrolabe_small.png" alt="Astrolabe web-tool"></a>
+        <figcaption>Click to go to the online <a href="../tools/astrolabe_ESO.html" target="_blank" rel="noopener">web-tool</a> to generate astrolabes</figcaption>
+</center>
+</figure>
+
+<p> In case you have problems, you can contact <A
+HREF="mailto:ohainaut_eso.org">me</a>, sending a message with the
+Long/Lat or city you want and your address: we will print the template
+and send them to you. 
+
+</section>
+
+<section>
+<H2>How to generate the astrolabe</h2>
+
+<p><strong>Observatory</strong>:
+You can either pick one from the list or give the longitude and
+latitude. The program works for any place on Earth.
+</p>
+
+<p><strong>Type of astrolabe</strong>: in "Construction", select 
+    <ul>
+        <li>the projection: Polar for a "modern" polar projection that shows the whole visible sky; Stereographic for a "traditional" projection where all lines are perfect circles but showing only part of the sky. See below for more details</li>
+        <li>the view: either from inside the celestial sphere (i.e. as we see the sky), or looking at the celestial sphere from outside.</li>
+    </ul>
+
+    Then click "Generate Layers"
+</p>
+</section>
+
+
+
+
+
+<section>
+
+<h1 id="projections">Stereographic vs Polar projection</h1>
+<p>The sky is a sphere, and the astrolabe is a plane. Representing a
+sphere on a plane is always problematic, and no matter what projection
+is chosen, it comes with some restrictions and caveats.
+
+<figure>
+  <center><a href='pictures/A_stereo.png'><img width=300 src='pictures/A_stereo.png'></a>
+      <figcaption>Stereographic projection</figcaption>
+    </center>
+</figure>
+
+<p>The stereographic projection preserves the angles between stars, and a
+circle in the sky is represented by a circle. This is the projection
+used on traditional astrolables - so it is a must for astrolabe
+purists. With this projection, it was much simpler to compute the
+position of the lines on the plates, and to draw them with a compass.
+
+<p>However, the stereographic projection over-blows the "other side" of
+the equator (S for an observer in the Northern hemisphere and
+vice-versa). As a consequence, the star map on the rete is truncated
+around the tropic (25deg of declination) -even if the sky could be
+visible further.
+
+<figure>
+  <center><a href='pictures/A_polar.png'><img width=300 src='pictures/A_polar.png'></a>
+      <figcaption>Polar projection</figcaption>
+    </center>
+</figure>
+
+<p>The simpler polar projection does not preserve the shapes:
+constellations appear distorted and circles become weird ovals. Each
+point has to be computed, and the lines cannot be drawn with a compass
+--for a computer-generated plate, this is really not a problem. But it
+is possible to represent a much wider area of the sky: the polar
+plates go all the way to -50deg (for sites North of 30deg) or to -75
+(for sites between the equator and 30deg N) --and opposite for
+Sourthern sites. This makes these polar astrolabes much more practical
+of observation planning.
+
+
+</section>
+
+
+
+<section>
+
+<h1 id="parts">Parts of the astrolabe</h1>
+<h2> The Rete, with the stars</h2>
+
+<figure>
+  <center><a href='pictures/A_rete.png'><img width=300 src='pictures/A_rete.png'></a>
+      <figcaption>Rete, the star map</figcaption></center>
+</figure>
+
+
+      <p><b>File:  _rete.pdf</b>The star background is self-evident... Bright stars, constellation names and lines are printed in black. While a traditional astrolabe had maybe up to 30 stars marked on the rete, we can have hundred of them on a transparent rete.
+The disk of the Milky Way is represented as in purple, including the 3 lines at galactic latitudes -10, 0, 10, and the extent of the bulge is represented by flaring lines. The galactic equator is marked with galactic longitudes.
+
+  
+<p>The black grid is in Right Ascension (labelled in large black character on the rim), and Declination (look for values on the RA=12 medirian). 
+  
+<p>The ecliptic is the thick red line, graduated in ecliptic longitude. The second graduation is a calendar giving the position of the Sun at ~1deg. The position of the Sun can be marked either with its longitude or with the calendar.
+
+<p>In polar projection, four different retes can be generated: for latitudes between 0 and 30deg North, or above 30deg N, and symmetric in the South. A given rete can be used for any mater plate in the same longitude group. In stereographic projection, only 2 retes can be produced, for the Northern and Southern hemispheres.
+</p>
+
+<h2>The Mater and Plates</h2>
+
+<figure>
+  <center><a href='pictures/A_plate.png'><img width=300 src='pictures/A_plate.png'></a>
+      <figcaption>Mater and Plate</figcaption>
+    </center>
+</figure>
+
+
+      <p><b>File: _plate.pdf</b>The Mater --traditionally holding the astrolabe together, with a graduated rim-- and the plate are printed together.
+
+<p>The blue grid represents the sky above the horizon, the thick blue line. The grid is graduated in Azimuth (values along the horizon) and in elevation (blue almucantars) and airmass (light-blue almucantars) -airmass is used by astronomers to evaluate the extinction by the atmosphere. Three additional almucantars mark the 3 twilights (sun at -6, -12 and -18 degree, for the civil, nautical and astronomical twilights). These blue lines (azimuth and almucantar) are valid only for a given latitude, printed in the center. In practice, a tolerance of about 3 to 5 degrees is acceptable. Beyond that, another plate is needed.
+
+<p>The red rim is graduated in hours, for the Solar Time.
+
+<p>The outer rim, in blue, is a calendar valid only for the longitude of the observatory (also given in the center). For places at the about same latitude, but other longitudes, a correction will need to be applied. This correction is given by the  indicated by the grey rim "Observatory Longitude", which also has some cities indicated, within 5deg from the latitude of the observatory.
+
+  <h2>The Ruler</h2>
+
+    <figure>
+    <center><a href='pictures/A_rule.png'><img width=300 src='pictures/A_rule.png'></a>
+      <figcaption>The Rule</figcaption>
+    </center>
+    </figure>
+
+        <p><b>File: _rule.pdf</b>
+While the traditional ruler looks like ... a ruler, here it just a line printed on a disk. It is necessary for more advanced uses of the astrolabe, and can be ignored in many use cases.
+
+</section>
+
+<section>
+ <h1 id="assembly"> Assembly of the astrolabe</h1>
+
+ If you want to use a "hardware" astrolable instead of the webtool, download the files and assemble them following the instructions below...
+
+<h2> Option 1: the envelope</h2>
+<ul>
+  <li> Print the plate on cardboard (or print on paper and glue on cardboard); cut along the outside circle.
+  <li> Print the rule on transparency; cut along the outside circle.
+  <li> Print the rete on transparency - don't cut.
+  <li> On the rete, mark to fold (eg with a dead ball-pen, or a blunt knife - don't cut) 3 sides of the square (in blue in the figure) encasing the outside circle. The 4 summits of the square are marked with small crosses close to the edge of the file. Cut along one side of the cardboard (red). Cut the two opposite corners (red) at 45deg to create 3 flaps. Fold the 3 flaps back along the lines.
+
+    <figure>
+    <center><a href='pictures/A_assembly.png'><img width=250 src='pictures/A_assembly.png'></a>
+    </center>
+    </figure>
+    
+  <li> Cut a square of the same size in cardboard. Tape the rete on the cardboard square to form an envelope. At this stage, just put little pieces of tape, as you may need to adjust.
+
+  <li> Put the rule and plate in the envelope - it should just fit; you may want to adjust the 3 flaps. The two disks should have just enough space so that they can be rotated in the envelope, but still be well centred on the rete.
+</ul>
+
+<h2> Option 2: the pin </h2>
+<p>Print the plate on cardboard, the rule and the rete on transparency, cut them all 3 along the outside circle. Push a pin through the center of the 3 disks, and secure in a cork. Cheap and easy...
+
+<h2> Option 3: pro version </h2>
+With this option, you print the templates on transparency and on paper as above, but assemble them on laser-cut acrylic. Get one of this <a href="astlbk.pdf">mater</a> template cut in opaque, 3mm-thick acrilyc, and 2 (or better, 3) of this <a href="astlbT.pdf">rete</a> template cut in 3mm transparent acrylic. The templates come with little washers that are useful to assemble the astrolabe.
+
+<ul>
+  <li>Paste (eg with little pieces of adhesive tape) the mater on the opaque acrylic, taking care of centering it perfectly. Orient it so that the name of the observatory is towards the handle.</li>
+  <li>Paste the rete on a clear acrylic (taking care of centering it...). Orient it so that RA=00 is towards the handle.</li>
+  <li>Optional, but useful: paste the ruler on a clear acrylic. Orient so that the Sidereal Time marker is towards the handle.</li>
+  <li>Optional, but useful: print this <a href="CalMarker.pdf">calendar marker</a> on transparency, and paste it on a clear acrylic. Orient so that the marker is towards the handle.</li>
+  <li>Using a 6mm (or 1/4inch) bolt, assemble all the disks:
+    <ul>
+      <li>Start with a washer, then</li>
+      <li>The mater on the opaque acrylic,</li>
+      <li>The calendar marker,</li>
+      <li>A clear washer,</li>
+      <li>The ruler,</li>
+      <li>The rete with the stars, </li>
+      <li>again a washer.
+    </ul>
+    Fasten gently with a nut. A butterfly nut or knob will be handy.</li>
+</ul>
+This is what the result will look like.
+<figure>
+  <center><a href="pictures/astroPro.jpg"><img width=300 src='pictures/astroPro.jpg'></a></center>
+</figure>
+</section>
+
+
+<section>  
+<h1 id="manual">Astrolabe user manual</h1>
+ 
+<strong>How to use and read the astrolabe?</strong>
+    
+<H2> Set the astrolabe for current time</h2>
+
+    <figure>
+    <center><a href='pictures/A_setUT.png'><img width=250 src='pictures/A_setUT.png'></a>
+    <figcaption>20 Mars at 12h25 UT</figcaption>
+    </center>
+    </figure>
+
+
+    <p> <b>Using UT:</b> rotate the disk to bring totay's date (on the rim of the rete) in front of UT time on the mater.  This is not the traditional method, but is quite convenient (traditional astrolables did not have the concept of UT...).
+
+<figure class="figure-pair" >
+	  <a href='pictures/A_solTime.png'><img height=250 src='pictures/A_solTime.png'></a>
+	  <a href='pictures/A_solTime2.png'><img height=250 src='pictures/A_solTime2.png'></a>
+	  <figcaption>Left: Rule (black) on Sun on Aug.4 (red); 
+	  Right: Rotate Rule and Rete to point to Solar Time 01h30</figcaption>
+      </figure>
+
+<p> <b>Using solar time</b> (traditional method).
+  Rotate the Rule on the Rete to mark the position of the Sun on the ecliptic using the date (or the longitude).
+  Rotate the Rete together with the Rule to point the local solar time on the outside rim of the Mater (pointing the red "solar time" pointer on the red solar time numbers). Note that there is a difference between your clock local time and the solar time - solar time is exactly Noon when the Sun is to the South, while local official time can be off by up to 1h in winter, and 2h in summer. This difference includes an offset caused by the difference between your longitude and the longitude of your time zone, and because the orbit of the Earth is not perfectly circular.
+
+<p>In both cases, the sky show will be the sky for that time.
+
+  <h2>Sidereal Time</h2>
+
+<center><a href='pictures/A_sidTime.png'><img width=250 src='pictures/A_sidTime.png'></a>
+  <br>Sidereal Time is 22h26    </center>
+One the astrolabe is set-up for the time of the observations, you can read the sidereal time on the meridian - see the "sidereal time" pointer - on the Rete right-ascension black scale.
+
+On the other way, if you know the Sideral Time, you can directly set-up the astrolabe for the observation.
+
+  
+<H2> Compute the time of sunrise, sunset, twilights</h2>
+
+Mark the position of the Sun for today on the ecliptic. Rotate the disk until the sun is on the Horizon (W for Sunset, E for sunrise) or the desired twilight. Read the time either using the outer rim calendar (you will get the UT) or with the ruler going through the Sun (you will get solar time).
+
+<h2> Compute the time of rise, transit, set for any star</h2>
+
+Pick your star; rotate the disk until the star is where  you want it (on the horizon for rise/set, on the meridian for transit). Read the time as above.
+
+<h2> Yearly revolution of the Earth </h2>
+... to illustrate how the  sky changes with seasons over the year. 
+Mark the Sun on the ecliptic, set the astrolabe to local midnight.
+Move the Sun by 1 month, re-set the astrolable - the sky rotated by 2h. Repeat...
+
+<h2>Show the evolution of length of day with seasons</h2>
+
+Set the sun at equinox (when the ecliptic crosses the equator) - measure sunrise and sunset, compute the differences to get the duration of the day and of the night.
+
+Repeat for solstices, and the other equinox, and other points. Yep, day is shorter in winter, because the Sun is far South...
+ 
+  
+</section>
+
+<section>
+<h1 id="credit">Credits and acknowledgements</h1>
+<!---===== CREDIT ====--->
+
+
+  This program was originally (last millenium) written in Fortran, using SuperMongo for the graphics (<a href="http://www.astro.princeton.edu/~rhl/sm/">SM</a>, by Robert Lupton and Patricia Monger). It has been re-written from scratch using Python and matplotlib, resulting in (even :) nicer graphics and much lighter code... The web-tool was produced converting the Python code to javascript with the help of some kind AI agents.
+
+<p>  These astrolabes (the original version) were used during the
+ <a href="http://www.ifa.hawaii.edu/tops/astlabe.html">
+   TOPS workshop (1995, Kamuela, HI)</a> in an activity to get students and teachers more quickly familiar with the night sky and to easily give them the ability to plan observations. This has been included in the PSIgate Physical Sciences Information Gateway, http://www.psigate.ac.uk, a free online catalogue of high quality Internet resources in the physical sciences.
+ 
+
+<p>  The observatory and city list comes mostly from that included in
+  <a href="http://www.ClearSkyInstitute.com/xephem"<a>XEphem</a>, the great interactive astronomical ephemeris program for X-Windows by  ecdowney@ClearSkyInstitute.com, with personal additions and deletions. Any errors in the current list is mine.
+
+<p>  The stars are from the <a href="http://tdc-www.harvard.edu/catalogs/bsc5.html">Yale Catalogue of Bright Stars.</a>. The constellation lines were compiled by <a href="http://mkweb.bcgsc.ca/constellations">Martin Krzywinski</a>.
+
+<p> 
+Several subroutines come from "Astronomical Formulae for Calculators" by Jean Meeus. Richmond, Va., U.S.A., Willmann-Bell, (c) 1982. 
+
+<p>
+
+Left image: : A new Iranian flat Astrolabe, made in Tabriz in 2013, by Jacopo Koushan. Made from brass. It is an ancient astronomical tool. Photographs by Masoud Safarniya, on <a href="https://commons.wikimedia.org/wiki/File:Iranian_Astrolabe_14.jpg">WikiMedia</a>.
+
+<p>The astrolabe package and thrses pages:
+&#169 O.Hainaut / ESO-Chile (1992), &#169 O.Hainaut / ESO-Germany (1993), 
+&#169 O.Hainaut / K. Meech -- IfA/UHawaii and TOPS Workshop (1997), 
+&#169 O.Hainaut / ESO-Chile (2001), 
+&#169 O.Hainaut / ESO-Germany (2020). 
+</b> You may use the astrolabe produced for any project provided you give credit to this page, under <a rel="license"
+href="http://creativecommons.org/licenses/by/4.0/">Creative Commons
+Attribution 4.0 International License</a>.
+
+
+</section>
+
+</article>
+
+<!---===== FOOTER  ====--->
+
+<footer>
+<p>Olivier Hainaut . ohainaut @ eso.org
+  
+<!---- Google Analytics ---->
+<script src='http://www.google-analytics.com/ga.js' type='text/javascript'>
+var pageTracker = _gat._getTracker("UA-1965004-1");
+pageTracker._initData();
+pageTracker._trackPageview();
+</script>
+<!-- /Google Analytics -->
+
+</footer>
+</body>
+</html>
