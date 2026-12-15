@@ -4,114 +4,214 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Astronomical Flux Converter — Irradiance and Radiance</title>
+<title>Astronomical Photometry — Irradiance and Radiance</title>
 <style>
+
+  /* Colour palette and typography aligned with ohainaut.github.io/main.css.
+     Kept inline so the calculator also works fully offline. */
   :root {
-    --ink: #172b43; --muted: #5a6b7b; --line: #dbe3ea;
-    --paper: #ffffff; --page: #f3f6f9; --accent: #087d84;
-    --accent-light: #e9f7f6; --header: #102b45;
-    --warning: #74500a; --warning-bg: #fff8e9;
-    --field-bg: #fff; --shadow: 0 8px 28px rgba(28, 52, 74, .065);
+    --bg: #f7f6ef;
+    --paper: rgba(255,255,255,.82);
+    --panel: #f0ecd9;
+    --panel-border: #d7d0b8;
+    --text: #2f2d26;
+    --muted: #6e6a5f;
+    --accent: #8b4f36;
+    --accent-strong: #b23a1f;
+    --border: #e4e0cf;
+    --field-border: #c8c0aa;
+    --field-bg: #fffefa;
+    --focus-bg: #fff3e8;
+    --warning-bg: #fcf4dd;
+    --warning: #704b1e;
+    --toc-width: 258px;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--page); color: var(--ink);
-    font: 15px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  a { color: #086c82; }
-  header { background: linear-gradient(117deg, #112943, #18516a); color: white; }
-  .container { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
-  .hero { padding-top: 29px; padding-bottom: 32px; }
-  .eyebrow { font-size: .74rem; text-transform: uppercase; letter-spacing: .14em;
-    color: #abdfdc; font-weight: 750; }
-  h1 { font-size: clamp(1.68rem, 3vw, 2.35rem); line-height: 1.16; margin: 9px 0; letter-spacing: -.025em; }
-  .hero p { color: #d2e3ea; margin: 0; max-width: 680px; }
-  main { padding-top: 22px !important; padding-bottom: 50px !important; }
-  h2 { margin: 0 0 3px; font-size: 1.2rem; letter-spacing: -.01em; }
-  .subtle { margin: 0; color: var(--muted); font-size: .9rem; }
-  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 15px;
-    box-shadow: var(--shadow); }
-  .setup { padding: 23px 25px 20px; margin-bottom: 20px; }
-  .setup-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin-top: 17px; }
-  .setup-cell label { display: block; margin: 0 0 6px; color: #3d5267; font-size: .83rem; font-weight: 700; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: linear-gradient(180deg,#fffef8 0%,var(--bg) 35%,#f2f0e4 100%);
+    background-attachment: fixed;
+    color: var(--text);
+    font: 15px/1.55 "Trebuchet MS", Verdana, sans-serif;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover, a:focus { color: var(--accent-strong); text-decoration: underline; }
+  .page { max-width: 1600px; margin: 0 auto; }
+  .toc {
+    position: fixed;
+    top: 0;
+    left: max(0px, calc((100vw - 1600px) / 2));
+    width: var(--toc-width);
+    height: 100vh;
+    overflow-y: auto;
+    padding: 25px 20px 28px 23px;
+    background: linear-gradient(180deg, #e6dfc2 0%,#f0ecd9 64%,#eae4cf 100%);
+    border-right: 1px solid var(--panel-border);
+    box-shadow: 2px 0 18px rgba(0,0,0,.06);
+  }
+  .toc h2 {
+    margin: 0 0 19px;
+    font-size: 1.09rem;
+    line-height: 1.25;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .035em;
+  }
+  .toc-page {
+    display: block;
+    font-size: .99rem;
+    font-weight: 700;
+    line-height: 1.35;
+    margin: 0 0 12px;
+    padding-top: 16px;
+    border-top: 1px solid #cfc6ab;
+    color: #363126;
+  }
+  .toc ul { list-style: none; padding: 0 0 0 10px; margin: 0; }
+  .toc li { margin: 10px 0; line-height: 1.35; }
+  .toc li a { font-size: .93rem; }
+  .toc .toc-contact { border-top: 1px solid #cfc6ab; padding-top: 16px; margin-top: 22px; font-size: .91rem; }
+  .content { margin-left: var(--toc-width); min-height: 100vh; padding: 32px 35px 36px; }
+  .container { max-width: 1220px; margin: 0 auto; }
+  .page-header { background: transparent; }
+  .hero { border-bottom: 1px solid var(--panel-border); padding: 2px 0 25px; }
+  h1, h2 { color: #222018; line-height: 1.2; }
+  h1 { margin: 0 0 11px; font-size: clamp(2rem, 3.6vw, 2.85rem); font-weight: 700; letter-spacing: .015em; }
+  .hero p { margin: 0; font-size: 1.01rem; color: #534e44; line-height: 1.65; }
+  .hero a { font-weight: 700; }
+  main { padding-top: 22px; }
+  h2 { margin: 0 0 5px; font-size: 1.24rem; letter-spacing: -.008em; }
+  .subtle { margin: 0; color: var(--muted); font-size: .88rem; }
+  .card { background: var(--paper); border: 1px solid var(--border); border-radius: 5px; }
+  .setup { padding: 21px 24px 19px; margin-bottom: 18px; }
+  .setup-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; margin-top: 18px; }
+  .setup-cell label { display: block; margin: 0 0 6px; color: #534e44; font-size: .84rem; font-weight: 700; }
   input, select, button { font: inherit; }
-  input, select { width: 100%; min-width: 0; color: var(--ink); background: var(--field-bg);
-    border: 1px solid #bdcbd7; border-radius: 8px; padding: 11px 10px;
-    outline-offset: 2px; transition: border-color .15s, box-shadow .15s; }
+  input, select {
+    width: 100%; min-width: 0; color: var(--text); background: var(--field-bg);
+    border: 1px solid var(--field-border); border-radius: 4px; padding: 10px 10px;
+    outline-offset: 2px; transition: border-color .15s, box-shadow .15s;
+  }
   input { font-variant-numeric: tabular-nums; }
-  input:focus, select:focus { outline: none; border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(8,125,132,.15); }
-  input[aria-invalid="true"] { border-color: #bf5548; background: #fff7f5; }
-  button { border: 1px solid #aec8cf; color: #14516a; background: white;
-    padding: 8px 12px; border-radius: 8px; font-weight: 700; cursor: pointer; }
-  button:hover { background: #edf8f8; }
-  button:focus-visible { outline: 3px solid #33a0a0; outline-offset: 3px; }
-  .setup-metadata { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
-    flex-wrap: wrap; background: #f1f8f9; border-radius: 9px; padding: 10px 13px;
-    margin-top: 15px; color: #365567; font-size: .83rem; }
-  .setup-metadata strong { color: #12495a; }
+  input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(139,79,54,.15); }
+  input[aria-invalid="true"] { border-color: #b23a1f; background: #fff4f1; }
+  button {
+    border: 1px solid #b9a98b; color: #663b2b; background: #fffcf4;
+    padding: 8px 12px; border-radius: 4px; font-weight: 700; cursor: pointer;
+  }
+  button:hover { background: #f6e8d8; }
+  button:focus-visible { outline: 3px solid #b16a4d; outline-offset: 3px; }
+  .setup-metadata {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    flex-wrap: wrap; background: #f4f0e3; border: 1px solid #e8e1cd;
+    border-radius: 4px; padding: 10px 13px;
+    margin-top: 15px; color: #554f43; font-size: .83rem;
+  }
+  .setup-metadata strong { color: #633d2c; }
   .setup-help { margin: 10px 0 0; color: var(--muted); font-size: .81rem; }
   .setup-help.warning { color: var(--warning); }
-  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-  .panel { min-width: 0; padding: 22px 24px 21px; }
-  .panel-header { display: flex; align-items: flex-start; gap: 9px;
-    justify-content: space-between; margin-bottom: 12px; }
-  .number { display: inline-flex; align-items: center; justify-content: center;
-    background: #e8f5f5; color: #117077; font-size: .79rem; font-weight: 800;
-    min-width: 27px; height: 27px; border-radius: 8px; margin-right: 7px; vertical-align: 2px; }
-  .panel-header button { font-size: .78rem; padding: 5px 9px; flex-shrink: 0; }
-  .group-heading { font-weight: 800; font-size: .72rem; text-transform: uppercase;
-    letter-spacing: .085em; color: #607487; margin: 21px 0 8px; padding-bottom: 6px; border-bottom: 1px solid #e4ebef; }
-  .group-heading:first-of-type { margin-top: 13px; }
-  .field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(155px, 1.06fr);
-    align-items: center; column-gap: 11px; margin: 9px 0; }
-  .field label { min-width: 0; font-weight: 650; font-size: .85rem; line-height: 1.25; }
-  .field .field-unit { display: block; font-weight: 400; color: #698093;
-    font-size: .73rem; margin-top: 3px; overflow-wrap: anywhere; }
-  .field input { padding: 10px 10px; background: #fbfdff; font-family: ui-monospace, SFMono-Regular,
-    Consolas, "Liberation Mono", monospace; font-size: .85rem; }
-  .field input.driving { border-color: var(--accent); background: var(--accent-light); }
-  .panel-status { min-height: 24px; margin: 12px 0 0; color: #537081; font-size: .79rem; }
+  .pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+  .panel { min-width: 0; padding: 21px 23px 20px; }
+  .panel-header { display: flex; align-items: flex-start; gap: 8px; justify-content: space-between; margin-bottom: 13px; }
+  .number {
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #eee3d2; color: #75412c; font-size: .78rem; font-weight: 800;
+    min-width: 26px; height: 26px; border-radius: 3px; margin-right: 8px; vertical-align: 2px;
+  }
+  .panel-header button { font-size: .78rem; padding: 5px 10px; flex-shrink: 0; }
+  .group-heading {
+    font-weight: 700; font-size: .75rem; text-transform: uppercase;
+    letter-spacing: .065em; color: #786248;
+    margin: 19px 0 9px; padding-bottom: 6px; border-bottom: 1px solid #e9e3d6;
+  }
+  .group-heading:first-of-type { margin-top: 12px; }
+  .field { display: grid; grid-template-columns: minmax(0,1fr) minmax(150px,1.08fr); align-items: center; column-gap: 11px; margin: 9px 0; }
+  .field label { min-width: 0; font-weight: 700; font-size: .84rem; line-height: 1.3; }
+  .field .field-unit { display: block; font-weight: 400; color: #777064; font-size: .73rem; margin-top: 3px; overflow-wrap: anywhere; }
+  .field input {
+    padding: 9px 10px; background: var(--field-bg);
+    font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; font-size: .84rem;
+  }
+  .field input.driving { border-color: var(--accent); background: var(--focus-bg); box-shadow: inset 3px 0 0 var(--accent); }
+  .v-only[hidden] { display: none !important; }
+  .panel-status { min-height: 24px; margin: 12px 0 0; color: #756950; font-size: .79rem; }
   .panel-status.issue { color: #a04233; }
-  .note { background: var(--warning-bg); color: var(--warning);
-    padding: 14px 17px; margin-top: 20px; border: 1px solid #efdcb4;
-    border-radius: 10px; font-size: .89rem; }
-  .note strong { color: #684000; }
-  .reference { margin-top: 20px; padding: 18px 24px 21px; }
-  details summary { cursor: pointer; font-weight: 750; color: #234962; }
+  .note {
+    background: var(--warning-bg); color: var(--warning);
+    padding: 14px 17px; margin-top: 18px; border: 1px solid #e5d6b3;
+    border-radius: 4px; font-size: .88rem;
+  }
+  .note strong { color: #5a3d20; }
+  .reference { margin-top: 18px; padding: 18px 23px 21px; }
+  details summary { cursor: pointer; font-weight: 700; color: #6d3d2b; }
+  details summary:hover { color: var(--accent-strong); }
   details[open] summary { margin-bottom: 13px; }
-  .formula { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .85rem;
-    color: #244d63; background: #f2f7fa; padding: 9px 12px; border-radius: 6px;
-    overflow-x: auto; margin: 8px 0; }
-  .ref-list { padding-left: 20px; font-size: .83rem; color: #4d6272; }
+  .formula {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .84rem;
+    color: #4a3e34; background: #f4f0e4; padding: 9px 12px;
+    border: 1px solid #e9e1d1; border-radius: 3px; overflow-x: auto; margin: 8px 0;
+  }
+  .ref-list { padding-left: 21px; font-size: .83rem; color: #655c51; }
   .ref-list li { margin: 7px 0; }
   .table-scroll { overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; text-align: right; white-space: nowrap;
-    font-size: .8rem; margin-top: 15px; }
-  th, td { padding: 7px 12px; border-bottom: 1px solid #e4eaf0; }
-  th { background: #f2f7fa; font-weight: 800; }
+  table { border-collapse: collapse; width: 100%; text-align: right; white-space: nowrap; font-size: .8rem; margin-top: 15px; }
+  th, td { padding: 7px 12px; border-bottom: 1px solid #e9e3d6; }
+  th { background: #f0ecd9; font-weight: 700; }
   th:first-child, td:first-child { text-align: left; }
-  .footer { text-align: center; color: #718495; font-size: .78rem; margin: 25px 0 0; }
-  @media(max-width: 980px) { .pair { grid-template-columns: 1fr; } }
-  @media(max-width: 730px) { .setup-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  .footer {
+    color: var(--muted); font-size: .87rem; margin: 29px 0 0;
+    padding-top: 15px; border-top: 1px solid var(--panel-border);
+  }
+  @media(max-width: 1180px) { .pair { grid-template-columns: 1fr; } }
+  @media(max-width: 980px) {
+    .toc {
+      position: static; width: 100%; height: auto; padding: 15px 20px;
+      border-right: none; border-bottom: 1px solid var(--panel-border);
+      box-shadow: none;
+    }
+    .toc h2 { margin: 0 0 9px; }
+    .toc-page { display: inline-block; border: 0; padding: 0; margin: 0 12px 4px 0; }
+    .toc ul { display: flex; flex-wrap: wrap; gap: 5px 17px; padding: 0; }
+    .toc li { margin: 2px 0; }
+    .toc .toc-contact { margin-top: 9px; padding-top: 8px; }
+    .content { margin-left: 0; padding: 25px 24px 32px; }
+  }
+  @media(max-width: 700px) { .setup-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
   @media(max-width: 470px) {
-    .container { padding-left: 14px; padding-right: 14px; }
-    .hero { padding-top: 20px; padding-bottom: 24px; }
+    .content { padding: 20px 14px 28px; }
+    .hero { padding-bottom: 18px; }
+    .hero p { font-size: .92rem; }
+    h1 { font-size: 1.82rem; }
     .setup, .panel, .reference { padding-left: 15px; padding-right: 15px; }
     .field { grid-template-columns: minmax(0,1fr); row-gap: 5px; margin: 12px 0; }
     .field .field-unit { display: inline; margin-left: 5px; }
     .setup-grid { gap: 9px; }
   }
-  @media(prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  @media(prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="container hero">
-    <div class="eyebrow">Astronomical photometry</div>
-    <h1>Flux &amp; Surface Brightness Converter</h1>
-    <p>Magnitude ↔ spectral flux density ↔ integrated irradiance and radiance. All calculations run locally.</p>
-  </div>
-</header>
-<main class="container">
+<div class="page">
+  <nav class="toc" aria-label="Page navigation">
+    <h2><a href="https://ohainaut.github.io/">Olivier Hainaut</a></h2>
+    <a class="toc-page" href="#top">Astronomical Photometry</a>
+    <ul>
+      <li><a href="#setup-title">Photometric calibration</a></li>
+      <li><a href="#irr-title">Irradiance</a></li>
+      <li><a href="#rad-title">Radiance</a></li>
+      <li><a href="#refs-title">Methods &amp; references</a></li>
+    </ul>
+    <div class="toc-contact"><a href="mailto:ohainaut@eso.org">Contact</a></div>
+  </nav>
+  <div class="content" id="top">
+    <header class="page-header">
+      <div class="container hero">
+        <h1>ASTRONOMICAL PHOTOMETRY</h1>
+        <p>Irradiance ↔ Magnitude and Radiance ↔ Surface brightness - Contact: <a href="mailto:ohainaut@eso.org">Olivier Hainaut</a></p>
+      </div>
+    </header>
+    <main class="container">
   <section class="card setup" aria-labelledby="setup-title">
     <h2 id="setup-title">Photometric calibration</h2>
     <p class="subtle">Common filter and magnitude system for both independent calculators below.</p>
@@ -162,6 +262,12 @@
     the source spectrum and filter transmission curve. AB magnitudes represent band-averaged
     <em>F<sub>ν</sub></em>; the monochromatic conversion here uses the selected central wavelength. No
     extinction, atmospheric response or colour-term correction is applied.
+    <br><br><strong>V-band visual quantities are approximate.</strong> Lux and cd m⁻² use a conventional
+    zero-magnitude illuminance of 2.54 × 10⁻⁶ lx (Vega) and a nominal V-band effective width
+    of 0.089 µm. They are V-equivalent estimates, <em>not</em> precise CIE photopic values from an
+    arbitrary spectral energy distribution. The dark-sky reference is <strong>Vega V = 22 mag arcsec⁻²</strong>,
+    equivalent to ≈ 1.71 × 10⁻⁴ cd m⁻² by this convention. The reference stays fixed even
+    when you edit the filter width or choose AB magnitudes.
   </aside>
 
   <section class="card reference" aria-labelledby="refs-title">
@@ -173,6 +279,9 @@
       <div class="formula">Fband ≈ Fλ × Δλ; 1 W m⁻² = 10³ erg s⁻¹ cm⁻²</div>
       <div class="formula">1 sr = (180 × 3600 / π)² = 4.25451703 × 10¹⁰ arcsec²</div>
       <div class="formula">Fλ,0 (AB) = 3631 Jy × 10⁻²⁶ × c × 10⁶ / λ[µm]²</div>
+      <div class="formula">V-band: E[lx] ≈ Fband[W m⁻²] × (2.54 × 10⁻⁶ lx) / (Fλ,0,Vega,V × 0.089 µm)</div>
+      <div class="formula">V-band: L[cd m⁻²] ≈ Lband[W m⁻² sr⁻¹] × (2.54 × 10⁻⁶ lx) / (Fλ,0,Vega,V × 0.089 µm)</div>
+      <div class="formula">1 lambert = 10⁴/π cd m⁻²; dark-sky fraction = L / L(Vega V = 22 mag arcsec⁻²)</div>
       <p class="subtle">Vega F<sub>λ,0</sub> is tabulated per band; the AB zero point is 3631 Jy at every frequency.
       The listed widths are effective-filter-width approximations, not transmission curves.</p>
       <div class="table-scroll"><table>
@@ -184,12 +293,16 @@
         <li>ESO <a href="https://www.eso.org/observing/etc/doc/elt/etc_img_model.pdf" target="_blank" rel="noopener noreferrer">E-ELT Imaging ETC, Table 1</a>: nominal central wavelengths and effective widths for U, B, V, R, I, J, H, K, L, M.</li>
         <li><a href="https://academic.oup.com/mnras/article/379/4/1599/999542" target="_blank" rel="noopener noreferrer">UKIDSS WFCAM filter definitions</a>: Y-band central wavelength 1.0305 µm and width 0.102 µm.</li>
         <li><a href="https://www.stsci.edu/hst/instrumentation/wfc3/data-analysis/photometric-calibration.html" target="_blank" rel="noopener noreferrer">STScI photometric calibration</a>: AB and Vega magnitude conventions.</li>
+        <li><a href="https://academic.oup.com/mnras/article/442/3/2600/1052389" target="_blank" rel="noopener noreferrer">Human contrast threshold and astronomical visibility</a>: conventional V = 0 illuminance of 2.54 × 10⁻⁶ lux and surface-brightness conversion. These are approximate V-to-visual photometry calibrations.</li>
+        <li><a href="https://www.ing.iac.es/Astronomy/observing/conditions/skybr/skybr.html" target="_blank" rel="noopener noreferrer">La Palma Night-Sky Brightness</a>: approximately 0.00019 cd m⁻² at V = 21.9 mag arcsec⁻² and the Lambert definition.</li>
       </ol>
       <p class="subtle">Reference values are from different passband conventions, so results are approximate, especially for non-flat spectra and mid-infrared bands. The calculator preserves the last edited field when changing the filter or magnitude system.</p>
     </details>
   </section>
-  <p class="footer">Olivier Hainaut · Webtool generated from vintage Fortran code</p>
-</main>
+      <footer class="footer">Prepared by ChatGPT (GPT-6) in collaboration with O. Hainaut.</footer>
+    </main>
+  </div>
+</div>
 <script>
 "use strict";
 
@@ -203,6 +316,12 @@
 const C = 299792458; // m/s (exact)
 const ARCSEC2_PER_SR = Math.pow(180 * 3600 / Math.PI, 2);
 const AB_ZERO_JY = 3631;
+// Conventional Vega V-band visual-photometry calibration. This maps an
+// astronomical V-band measurement to approximate *photopic* quantities.
+// A true CIE V(λ) integration requires the source spectrum, which is not known.
+const V_ZERO_ILLUMINANCE_LUX = 2.54e-6;
+const DARK_SKY_V_MAG_ARCSEC2 = 22;
+const CDM2_PER_LAMBERT = 1e4 / Math.PI;
 const BANDS = [
   {name:"U", lambda:0.3600, width:0.068, vegaFlambda:4.18023e-8},
   {name:"B", lambda:0.4400, width:0.098, vegaFlambda:6.60085e-8},
@@ -216,6 +335,14 @@ const BANDS = [
   {name:"L", lambda:3.4500, width:0.472, vegaFlambda:4.83e-11},
   {name:"M", lambda:4.8000, width:0.450, vegaFlambda:2.04e-11}
 ];
+// Use a fixed, nominal V band to calibrate approximate lux/cd m^-2.
+// This keeps visual estimates invariant when the *integrated* radiometric
+// flux is held fixed and the selected filter width is modified.
+const V_BAND = BANDS.find(b => b.name === "V");
+const V_LUMINOUS_PROXY = V_ZERO_ILLUMINANCE_LUX /
+  (V_BAND.vegaFlambda * V_BAND.width);
+const V_DARK_SKY_CDM2 = V_ZERO_ILLUMINANCE_LUX * ARCSEC2_PER_SR *
+  Math.pow(10, -0.4 * DARK_SKY_V_MAG_ARCSEC2);
 const PANEL_FIELDS = {
   irr: [
     {section:"Magnitude"},
@@ -223,6 +350,8 @@ const PANEL_FIELDS = {
     {section:"Band-integrated irradiance"},
     {key:"bandW", label:"Energy flux", unit:"W m⁻²"},
     {key:"bandCgs", label:"Energy flux", unit:"erg s⁻¹ cm⁻²"},
+    {section:"Visual illuminance (V filter only)", vOnly:true},
+    {key:"lux", label:"Illuminance", unit:"lux (lx)", vOnly:true},
     {section:"Spectral flux density"},
     {key:"flambda", label:"Per wavelength", unit:"W m⁻² µm⁻¹"},
     {key:"flambdaCgs", label:"Per wavelength", unit:"erg s⁻¹ cm⁻² Å⁻¹"},
@@ -235,6 +364,10 @@ const PANEL_FIELDS = {
     {key:"bandSr", label:"Per steradian", unit:"W m⁻² sr⁻¹"},
     {key:"bandCgsArc", label:"Per square arcsecond", unit:"erg s⁻¹ cm⁻² arcsec⁻²"},
     {key:"bandWArc", label:"Per square arcsecond", unit:"W m⁻² arcsec⁻²"},
+    {section:"Visual luminance (V filter only)", vOnly:true},
+    {key:"cdm2", label:"Luminance", unit:"cd m⁻²", vOnly:true},
+    {key:"lambert", label:"Luminance", unit:"Lambert (L)", vOnly:true},
+    {key:"darkSky", label:"Fraction of dark sky", unit:"× Vega V = 22 mag arcsec⁻²", vOnly:true},
     {section:"Spectral radiance"},
     {key:"flambdaSr", label:"Per steradian", unit:"W m⁻² µm⁻¹ sr⁻¹"},
     {key:"flambdaCgsArc", label:"Per square arcsecond", unit:"erg s⁻¹ cm⁻² Å⁻¹ arcsec⁻²"},
@@ -269,11 +402,13 @@ function createInputs() {
         const title = document.createElement("div");
         title.className = "group-heading";
         title.textContent = field.section;
+        if (field.vOnly) { title.classList.add("v-only"); title.hidden = true; }
         el.appendChild(title);
         continue;
       }
       const row = document.createElement("div");
       row.className = "field";
+      if (field.vOnly) { row.classList.add("v-only"); row.hidden = true; }
       const label = document.createElement("label");
       label.htmlFor = panel + "-" + field.key;
       label.append(document.createTextNode(field.label));
@@ -322,6 +457,7 @@ function inputToFlambda(panel, field, x, p) {
   if (field === "mag") return p.zeroFlambda * Math.pow(10, -0.4 * x);
   if (panel === "irr") {
     switch (field) {
+      case "lux": return x / (V_LUMINOUS_PROXY * p.width);
       case "bandW": return x / p.width;
       case "bandCgs": return x / (1000 * p.width);
       case "flambda": return x;
@@ -330,6 +466,11 @@ function inputToFlambda(panel, field, x, p) {
     }
   } else {
     switch (field) {
+      case "cdm2": return x / (V_LUMINOUS_PROXY * ARCSEC2_PER_SR * p.width);
+      case "lambert": return x * CDM2_PER_LAMBERT /
+        (V_LUMINOUS_PROXY * ARCSEC2_PER_SR * p.width);
+      case "darkSky": return x * V_DARK_SKY_CDM2 /
+        (V_LUMINOUS_PROXY * ARCSEC2_PER_SR * p.width);
       case "bandSr": return x / (ARCSEC2_PER_SR * p.width);
       case "bandCgsArc": return x / (1000 * p.width);
       case "bandWArc": return x / p.width;
@@ -347,10 +488,16 @@ function flambdaToFields(panel, flambda, p) {
   const jy = jyFromFlambda(flambda, p.lambda);
   if (panel === "irr") {
     return {mag, bandW:band, bandCgs:band * 1000,
+      lux:p.band.name === "V" ? band * V_LUMINOUS_PROXY : NaN,
       flambda, flambdaCgs:cgsFlambda, jy};
   }
+  const cdm2 = band * ARCSEC2_PER_SR * V_LUMINOUS_PROXY;
+  const isV = p.band.name === "V";
   return {mag, bandSr:band * ARCSEC2_PER_SR, bandCgsArc:band * 1000,
-    bandWArc:band, flambdaSr:flambda * ARCSEC2_PER_SR,
+    bandWArc:band, cdm2:isV ? cdm2 : NaN,
+    lambert:isV ? cdm2 / CDM2_PER_LAMBERT : NaN,
+    darkSky:isV ? cdm2 / V_DARK_SKY_CDM2 : NaN,
+    flambdaSr:flambda * ARCSEC2_PER_SR,
     flambdaCgsArc:cgsFlambda, jyArc:jy};
 }
 function inputsForPanel(panel) {
@@ -438,7 +585,17 @@ function updateSetupDisplay() {
     note.classList.remove("warning");
   }
 }
+function updateVisibleFields() {
+  const isV = $("band").value === "V";
+  // Before hiding a V-only source, replace it with an equivalent radiometric
+  // field whose previously calculated value represents the same energy flux.
+  if (!isV && state.irr.driver === "lux") state.irr.driver = "bandW";
+  if (!isV && ["cdm2", "lambert", "darkSky"].includes(state.rad.driver))
+    state.rad.driver = "bandSr";
+  document.querySelectorAll(".v-only").forEach(el => { el.hidden = !isV; });
+}
 function refresh() {
+  updateVisibleFields();
   const lambdaValid = numeric($("wavelength").value);
   const widthValid = numeric($("bandwidth").value);
   $("wavelength").setAttribute("aria-invalid", String(lambdaValid === null || lambdaValid <= 0));
